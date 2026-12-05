@@ -30,7 +30,7 @@ interface Transaction {
 interface Account {
   id: string;
   name: string;
-  type: "bank" | "cash" | "e-wallet" | "investment" | "other";
+  type: "bank" | "cash" | "e-wallet" | "investment" | "credit-card" | "other";
 }
 
 interface Category {
@@ -55,6 +55,7 @@ const ACCOUNT_ICONS: Record<string, string> = {
   cash: "💵",
   "e-wallet": "📱",
   investment: "📈",
+  "credit-card": "💳",
   other: "💳",
 };
 

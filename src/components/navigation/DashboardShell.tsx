@@ -6,7 +6,7 @@ import { TransactionDrawer } from "@/features/transactions/components/Transactio
 interface Account {
   id: string;
   name: string;
-  type: "bank" | "cash" | "e-wallet" | "investment" | "other";
+  type: "bank" | "cash" | "e-wallet" | "investment" | "credit-card" | "other";
 }
 
 interface Category {

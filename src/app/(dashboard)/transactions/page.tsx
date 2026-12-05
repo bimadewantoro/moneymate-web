@@ -8,6 +8,7 @@ import {
 import { getActiveCategories } from "@/server/db/queries/categories";
 import { TransactionsTable } from "@/features/transactions/components/TransactionsTable";
 import { TransactionForm } from "@/features/transactions/components/TransactionForm";
+import { ImportWithAiButton } from "@/features/statements/components/ImportWithAiButton";
 
 interface PageProps {
   searchParams: Promise<{
@@ -55,16 +56,19 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* ═══ Mobile Header ═══ */}
-      <header className="md:hidden sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-slate-200/60 px-5 py-3">
-        <h1 className="text-lg font-bold tracking-tight text-slate-900">Transactions</h1>
-        {filterTitle ? (
-          <div className="flex items-center gap-2 text-sm text-slate-500">
-            <span>Filtered: {filterTitle}</span>
-            <Link href="/transactions" className="text-blue-600 hover:underline font-medium">Clear</Link>
-          </div>
-        ) : (
-          <p className="text-sm text-slate-500">Track and manage all your transactions</p>
-        )}
+      <header className="md:hidden sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-slate-200/60 px-5 py-3 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-lg font-bold tracking-tight text-slate-900">Transactions</h1>
+          {filterTitle ? (
+            <div className="flex items-center gap-2 text-sm text-slate-500">
+              <span>Filtered: {filterTitle}</span>
+              <Link href="/transactions" className="text-blue-600 hover:underline font-medium">Clear</Link>
+            </div>
+          ) : (
+            <p className="text-sm text-slate-500">Track and manage all your transactions</p>
+          )}
+        </div>
+        <ImportWithAiButton accounts={accounts} categories={categories} className="shrink-0 px-3" />
       </header>
 
       {/* ═══ Desktop Header ═══ */}

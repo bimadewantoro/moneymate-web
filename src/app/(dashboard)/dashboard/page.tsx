@@ -39,6 +39,7 @@ const ACCOUNT_ICONS: Record<string, string> = {
   cash: "💵",
   "e-wallet": "📱",
   investment: "📈",
+  "credit-card": "💳",
   other: "💳",
 };
 

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { integer, sqliteTable, text, primaryKey } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, primaryKey } from "drizzle-orm/sqlite-core";
 import type { AdapterAccountType } from "next-auth/adapters";
 
 // Auth.js required tables
@@ -70,7 +70,7 @@ export const financeAccounts = sqliteTable("finance_account", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
-  type: text("type", { enum: ["bank", "cash", "e-wallet", "investment", "other"] }).notNull(),
+  type: text("type", { enum: ["bank", "cash", "e-wallet", "investment", "credit-card", "other"] }).notNull(),
   initialBalance: integer("initialBalance").notNull().default(0), // Store as cents/smallest unit
   currency: text("currency").notNull().default("IDR"),
   icon: text("icon"), // Optional icon identifier
@@ -105,7 +105,9 @@ export const categories = sqliteTable("category", {
     .default(sql`(unixepoch() * 1000)`),
 });
 
-export const transactions = sqliteTable("transaction", {
+export const transactions = sqliteTable(
+  "transaction",
+  {
   id: text("id")
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),
@@ -114,6 +116,8 @@ export const transactions = sqliteTable("transaction", {
     .references(() => users.id, { onDelete: "cascade" }),
   amount: integer("amount").notNull(), // Store as cents/smallest unit
   description: text("description"),
+  // Stable fingerprint for imported transactions (e.g. e-statement rows), used to detect duplicates
+  externalRef: text("externalRef"),
   categoryId: text("categoryId")
     .references(() => categories.id, { onDelete: "set null" }),
   type: text("type", { enum: ["income", "expense", "transfer"] }).notNull(),
@@ -133,7 +137,9 @@ export const transactions = sqliteTable("transaction", {
   updatedAt: integer("updatedAt", { mode: "timestamp_ms" })
     .notNull()
     .default(sql`(unixepoch() * 1000)`),
-});
+  },
+  (table) => [index("transaction_user_external_ref_idx").on(table.userId, table.externalRef)]
+);
 
 // Savings Goals (Sinking Funds)
 export const goals = sqliteTable("goal", {

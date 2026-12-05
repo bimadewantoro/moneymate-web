@@ -7,7 +7,7 @@ import { updateAccountAction, deleteAccountAction } from "@/features/settings/ac
 interface Account {
   id: string;
   name: string;
-  type: "bank" | "cash" | "e-wallet" | "investment" | "other";
+  type: "bank" | "cash" | "e-wallet" | "investment" | "credit-card" | "other";
   initialBalance: number;
   currency: string;
   icon: string | null;
@@ -25,7 +25,8 @@ const ACCOUNT_TYPES = [
   { value: "cash", label: "Cash", icon: "💵" },
   { value: "e-wallet", label: "E-Wallet", icon: "📱" },
   { value: "investment", label: "Investment", icon: "📈" },
-  { value: "other", label: "Other", icon: "💳" },
+  { value: "credit-card", label: "Credit Card", icon: "💳" },
+  { value: "other", label: "Other", icon: "🗂️" },
 ] as const;
 
 export function EditAccountModal({

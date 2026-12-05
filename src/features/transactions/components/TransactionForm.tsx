@@ -4,12 +4,13 @@ import { useState, useRef, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { createTransactionAction } from "@/features/transactions/actions";
 import { ScanReceiptButton } from "@/components/common/ScanReceiptButton";
+import { ImportWithAiButton } from "@/features/statements/components/ImportWithAiButton";
 import type { ReceiptData } from "@/features/ai/actions/scan-receipt";
 
 interface Account {
   id: string;
   name: string;
-  type: "bank" | "cash" | "e-wallet" | "investment" | "other";
+  type: "bank" | "cash" | "e-wallet" | "investment" | "credit-card" | "other";
 }
 
 interface Category {
@@ -31,6 +32,7 @@ const ACCOUNT_ICONS: Record<string, string> = {
   cash: "💵",
   "e-wallet": "📱",
   investment: "📈",
+  "credit-card": "💳",
   other: "💳",
 };
 
@@ -146,6 +148,13 @@ export function TransactionForm({
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <ImportWithAiButton
+            accounts={accounts}
+            categories={[
+              ...incomeCategories.map((c) => ({ ...c, type: "income" as const })),
+              ...expenseCategories.map((c) => ({ ...c, type: "expense" as const })),
+            ]}
+          />
           <ScanReceiptButton
             onScanComplete={handleScanComplete}
             disabled={accounts.length === 0}

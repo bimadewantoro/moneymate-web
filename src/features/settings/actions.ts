@@ -63,7 +63,7 @@ export async function updateAccountAction(
   accountId: string,
   data: Partial<{
     name: string;
-    type: "bank" | "cash" | "e-wallet" | "investment" | "other";
+    type: "bank" | "cash" | "e-wallet" | "investment" | "credit-card" | "other";
     initialBalance: number;
     currency: string;
     isActive: boolean;
