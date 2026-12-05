@@ -7,7 +7,35 @@
 
 import { db } from "@/server/db";
 import { transactions } from "@/server/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and, inArray } from "drizzle-orm";
+
+/**
+ * Given a list of import fingerprints, return the ones the user already has.
+ */
+export async function getExistingExternalRefs(
+  userId: string,
+  refs: string[]
+): Promise<Set<string>> {
+  const found = new Set<string>();
+  if (refs.length === 0) return found;
+
+  const CHUNK_SIZE = 100;
+  for (let i = 0; i < refs.length; i += CHUNK_SIZE) {
+    const rows = await db
+      .select({ externalRef: transactions.externalRef })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          inArray(transactions.externalRef, refs.slice(i, i + CHUNK_SIZE))
+        )
+      );
+    for (const row of rows) {
+      if (row.externalRef) found.add(row.externalRef);
+    }
+  }
+  return found;
+}
 
 /**
  * Get all transactions for a specific user

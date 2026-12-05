@@ -41,6 +41,46 @@ export async function createTransaction(
 }
 
 /**
+ * Create many transactions at once (e.g. from an imported e-statement).
+ * Inserted in chunks inside a single batch to keep statements small.
+ */
+export async function createTransactionsBulk(
+  userId: string,
+  rows: Array<{
+    amount: number;
+    description?: string;
+    categoryId?: string;
+    type: "income" | "expense" | "transfer";
+    fromAccountId?: string;
+    toAccountId?: string;
+    date: Date;
+    externalRef?: string;
+  }>
+) {
+  if (rows.length === 0) return 0;
+
+  const CHUNK_SIZE = 50;
+  const statements = [];
+  for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
+    const chunk = rows.slice(i, i + CHUNK_SIZE).map((row) => ({
+      userId,
+      amount: row.amount,
+      description: row.description,
+      categoryId: row.categoryId,
+      type: row.type,
+      fromAccountId: row.fromAccountId,
+      toAccountId: row.toAccountId,
+      date: row.date,
+      externalRef: row.externalRef,
+    }));
+    statements.push(db.insert(transactions).values(chunk));
+  }
+
+  await db.batch(statements as [(typeof statements)[number], ...(typeof statements)[number][]]);
+  return rows.length;
+}
+
+/**
  * Update a transaction (with user validation)
  */
 export async function updateTransaction(

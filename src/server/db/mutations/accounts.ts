@@ -15,7 +15,7 @@ export async function createFinanceAccount(
   userId: string,
   data: {
     name: string;
-    type: "bank" | "cash" | "e-wallet" | "investment" | "other";
+    type: "bank" | "cash" | "e-wallet" | "investment" | "credit-card" | "other";
     initialBalance?: number;
     currency?: string;
     icon?: string;
@@ -44,7 +44,7 @@ export async function updateFinanceAccount(
   userId: string,
   data: Partial<{
     name: string;
-    type: "bank" | "cash" | "e-wallet" | "investment" | "other";
+    type: "bank" | "cash" | "e-wallet" | "investment" | "credit-card" | "other";
     initialBalance: number;
     currency: string;
     icon: string;

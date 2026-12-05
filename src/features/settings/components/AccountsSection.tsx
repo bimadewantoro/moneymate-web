@@ -10,7 +10,7 @@ import { EditAccountModal } from "./EditAccountModal";
 interface Account {
   id: string;
   name: string;
-  type: "bank" | "cash" | "e-wallet" | "investment" | "other";
+  type: "bank" | "cash" | "e-wallet" | "investment" | "credit-card" | "other";
   initialBalance: number;
   currentBalance: number;
   currency: string;
@@ -29,7 +29,8 @@ const ACCOUNT_TYPES = [
   { value: "cash",       label: "Cash",       icon: "💵", fullLabel: "Cash" },
   { value: "e-wallet",   label: "E-Wallet",   icon: "📱", fullLabel: "E-Wallet" },
   { value: "investment", label: "Investment", icon: "📈", fullLabel: "Investment" },
-  { value: "other",      label: "Other",      icon: "💳", fullLabel: "Other" },
+  { value: "credit-card", label: "Credit Card", icon: "💳", fullLabel: "Credit Card" },
+  { value: "other",      label: "Other",      icon: "🗂️", fullLabel: "Other" },
 ] as const;
 
 function formatCurrency(amount: number, currency: string = "IDR") {
@@ -42,7 +43,7 @@ function formatCurrency(amount: number, currency: string = "IDR") {
 }
 
 function getAccountMeta(type: string) {
-  return ACCOUNT_TYPES.find((t) => t.value === type) ?? ACCOUNT_TYPES[4];
+  return ACCOUNT_TYPES.find((t) => t.value === type) ?? ACCOUNT_TYPES[ACCOUNT_TYPES.length - 1];
 }
 
 export function AccountsSection({ accounts }: AccountsSectionProps) {
