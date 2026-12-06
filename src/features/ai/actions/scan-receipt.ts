@@ -3,6 +3,7 @@
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { z } from "zod";
+import { getGoogleGenerativeModelId } from "@/features/ai/models";
 
 /**
  * Utility to clean JSON from markdown code fences and other artifacts
@@ -89,7 +90,7 @@ export async function scanReceipt(imageBase64: string): Promise<ScanReceiptResul
 }`;
 
     const { text } = await generateText({
-      model: google("gemma-3-4b-it"),
+      model: google(getGoogleGenerativeModelId()),
       messages: [
         {
           role: "user",

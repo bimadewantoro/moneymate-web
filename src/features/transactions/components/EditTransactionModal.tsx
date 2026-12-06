@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
+import { TagInput } from "@/components/ui/tag-input";
 import { updateTransactionAction } from "@/features/transactions/actions";
 
 interface Transaction {
@@ -12,6 +14,8 @@ interface Transaction {
   fromAccountId: string | null;
   toAccountId: string | null;
   date: Date;
+  notes?: string | null;
+  tags?: string[];
 }
 
 interface Account {
@@ -61,6 +65,7 @@ export function EditTransactionModal({
     fromAccountId: transaction.fromAccountId || "",
     toAccountId: transaction.toAccountId || "",
     date: new Date(transaction.date).toISOString().split("T")[0],
+    notes: transaction.notes || "",
   });
 
   // Reset form when transaction changes
@@ -73,6 +78,7 @@ export function EditTransactionModal({
       fromAccountId: transaction.fromAccountId || "",
       toAccountId: transaction.toAccountId || "",
       date: new Date(transaction.date).toISOString().split("T")[0],
+      notes: transaction.notes || "",
     });
   }, [transaction]);
 
@@ -80,7 +86,7 @@ export function EditTransactionModal({
   const expenseCategories = categories.filter((c) => c.type === "expense");
   const currentCategories = activeType === "income" ? incomeCategories : expenseCategories;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
 
@@ -90,6 +96,8 @@ export function EditTransactionModal({
       submitFormData.set("amount", formData.amount);
       submitFormData.set("description", formData.description);
       submitFormData.set("date", formData.date);
+      submitFormData.set("notes", formData.notes);
+      submitFormData.set("tags", String(new FormData(e.currentTarget).get("tags") || ""));
 
       if (activeType !== "transfer" && formData.categoryId) {
         submitFormData.set("categoryId", formData.categoryId);
@@ -108,11 +116,11 @@ export function EditTransactionModal({
       if (result.success) {
         onClose();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error("Error updating transaction:", error);
-      alert("Failed to update transaction");
+      toast.error("Could not save this transaction. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -130,10 +138,10 @@ export function EditTransactionModal({
 
       {/* Modal */}
       <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-xl">
+        <div role="dialog" aria-modal="true" aria-labelledby="edit-transaction-title" className="relative w-full max-w-2xl bg-white rounded-2xl shadow-xl">
           {/* Header */}
           <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 id="edit-transaction-title" className="text-lg font-semibold text-slate-900">
               Edit Transaction
             </h2>
             <button
@@ -328,6 +336,12 @@ export function EditTransactionModal({
                 className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-blue-600 bg-white text-slate-900"
               />
             </div>
+
+            <div>
+              <label htmlFor="transaction-notes" className="mb-1 block text-sm font-medium text-slate-700">Notes</label>
+              <textarea id="transaction-notes" value={formData.notes} maxLength={2000} rows={3} onChange={(event) => setFormData({ ...formData, notes: event.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 focus:ring-2 focus:ring-blue-600" placeholder="Add a helpful note (optional)" />
+            </div>
+            <TagInput key={transaction.id} initialTags={transaction.tags ?? []} />
 
             {/* Footer */}
             <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">

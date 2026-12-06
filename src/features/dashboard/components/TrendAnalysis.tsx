@@ -1,6 +1,7 @@
 "use client";
 
 import { MonthlyTrendChart } from "@/components/charts/MonthlyTrendChart";
+import { formatCurrency } from "@/lib/format";
 
 interface MonthlyData {
   month: string;
@@ -14,13 +15,6 @@ interface TrendAnalysisProps {
   data: MonthlyData[];
 }
 
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-  }).format(amount / 100);
-}
 
 export function TrendAnalysis({ data }: TrendAnalysisProps) {
   const totalIncome = data.reduce((sum, d) => sum + d.income, 0);

@@ -1,24 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { Pencil, Plus } from "lucide-react";
 import { InlineEdit } from "@/components/common/InlineEdit";
 import { ColorPicker } from "@/components/common/ColorPicker";
 import {
   createCategoryAction,
   updateCategoryAction,
-  deleteCategoryAction,
   initializeDefaultCategoriesAction,
 } from "@/features/settings/actions";
 import { EditCategoryModal } from "./EditCategoryModal";
 
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-  }).format(amount / 100); // Convert from cents
-}
 
 function formatCompactCurrency(amount: number) {
   const value = amount / 100;
@@ -58,6 +51,7 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
   const [activeTab, setActiveTab] = useState<"income" | "expense">("expense");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isInitializing, setIsInitializing] = useState(false);
+  const [confirmDefaults, setConfirmDefaults] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
   const incomeCategories = categories.filter((c) => c.type === "income");
@@ -71,11 +65,11 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
       if (result.success) {
         setIsAddingCategory(false);
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error("Error creating category:", error);
-      alert("Failed to create category");
+      toast.error("Could not create this category. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -97,25 +91,19 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
 
   const handleUpdateIcon = async (categoryId: string, icon: string) => {
     const result = await updateCategoryAction(categoryId, { icon });
-    if (!result.success) {
-      alert(result.error);
-    }
+    if (!result.success) toast.error(result.error);
   };
 
   const handleInitializeDefaults = async () => {
-    if (!confirm("This will create default categories. Continue?")) {
-      return;
-    }
-
+    setConfirmDefaults(false);
     setIsInitializing(true);
     try {
       const result = await initializeDefaultCategoriesAction();
-      if (!result.success) {
-        alert(result.error);
-      }
+      if (result.success) toast.success("Starter categories are ready");
+      else toast.error(result.error);
     } catch (error) {
       console.error("Error initializing categories:", error);
-      alert("Failed to initialize categories");
+      toast.error("Could not add starter categories. Please try again.");
     } finally {
       setIsInitializing(false);
     }
@@ -136,7 +124,7 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
           {categories.length === 0 && (
             <button
               type="button"
-              onClick={handleInitializeDefaults}
+              onClick={() => setConfirmDefaults(true)}
               disabled={isInitializing}
               className="inline-flex items-center gap-2 px-4 py-2 text-blue-600 border border-blue-600 rounded-lg hover:bg-blue-50 transition-colors text-sm font-medium disabled:opacity-50"
             >
@@ -352,7 +340,7 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
                 <button
                   type="button"
                   onClick={() => setEditingCategory(category)}
-                  className="p-2.5 min-h-11 min-w-11 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                  className="p-2.5 min-h-11 min-w-11 flex items-center justify-center text-muted-foreground hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
                   title="Edit category"
                 >
                   <Pencil className="h-4 w-4" />
@@ -362,6 +350,19 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
           ))
         )}
       </div>
+
+      {confirmDefaults && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+          <section role="alertdialog" aria-modal="true" aria-labelledby="defaults-title" className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+            <h3 id="defaults-title" className="text-lg font-semibold text-slate-900">Add starter categories?</h3>
+            <p className="mt-2 text-sm text-slate-600">We’ll add a practical set of income and expense categories. You can rename or remove them later.</p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button type="button" onClick={() => setConfirmDefaults(false)} className="min-h-11 rounded-lg border border-slate-200 px-4 text-sm font-medium">Not now</button>
+              <button type="button" onClick={handleInitializeDefaults} disabled={isInitializing} className="min-h-11 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white">Add categories</button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* Edit Category Modal */}
       {editingCategory && (

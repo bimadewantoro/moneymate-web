@@ -8,50 +8,63 @@ import {
   ArrowLeftRight,
   Wallet,
   LogOut,
+  Plus,
+  Target,
+  Sparkles,
+  Repeat2,
 } from "lucide-react";
+
+import { ThemeToggle } from "@/components/theme-toggle";
+import { StreakChip } from "@/features/gamification/components/StreakChip";
 import { useTransactionDrawer } from "@/features/transactions/contexts/TransactionDrawerContext";
 
 const SIDEBAR_ITEMS = [
-  { href: "/dashboard", label: "Dashboard", icon: Home },
+  { href: "/dashboard", label: "Home", icon: Home },
   { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
+  { href: "/goals", label: "Goals", icon: Target },
+  { href: "/insights", label: "Insights", icon: Sparkles },
   { href: "/pockets", label: "Pockets", icon: Wallet },
+  { href: "/recurring", label: "Recurring", icon: Repeat2 },
 ];
 
 interface SidebarProps {
   userName?: string | null;
   userImage?: string | null;
+  currentStreak?: number;
 }
 
-export function Sidebar({ userName, userImage }: SidebarProps) {
+export function Sidebar({ userName, userImage, currentStreak = 0 }: SidebarProps) {
   const pathname = usePathname();
   const { openDrawer } = useTransactionDrawer();
 
   return (
-    <aside className="hidden md:flex md:flex-col md:w-64 lg:w-72 border-r border-slate-200 bg-white h-screen sticky top-0">
+    <aside className="desktop-sidebar sticky top-0 hidden h-dvh max-h-dvh min-h-0 shrink-0 flex-col overflow-hidden border-r border-border bg-surface md:flex md:w-64 lg:w-72">
       {/* Brand */}
-      <div className="flex items-center gap-3 px-6 py-5 border-b border-slate-100">
+      <div className="desktop-sidebar-brand flex shrink-0 items-center gap-3 border-b border-border px-5 py-5">
         <Image
           src="/moneymate-logo.png"
-          alt="MoneyMate Icon"
-          width={32}
-          height={32}
-          className="rounded-xl"
+          alt=""
+          width={42}
+          height={42}
+          priority
+          className="h-10 w-10 rounded-xl object-contain"
         />
-        <span className="text-xl font-bold tracking-tight brand-gradient-text">
-          MoneyMate
-        </span>
+        <div>
+          <span className="block font-display text-xl font-bold tracking-tight text-foreground">MoneyMate</span>
+          <span className="block text-[11px] font-medium text-muted-foreground">Money, made manageable</span>
+        </div>
       </div>
 
       {/* Nav Items */}
-      <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
+      <nav className="desktop-sidebar-nav flex min-h-0 flex-1 flex-col gap-1 overflow-hidden px-3 py-3">
         {/* Scan CTA */}
         <button
           type="button"
-          onClick={openDrawer}
-          className="brand-gradient flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-white mt-4 shadow-md shadow-blue-700/20 hover:shadow-lg transition-shadow w-full"
+          onClick={() => openDrawer("expense")}
+          className="sidebar-add-action brand-gradient mt-1 flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-soft transition-all hover:-translate-y-px hover:shadow-lift active:scale-[0.98]"
         >
-          <span className="w-5 h-5 flex items-center justify-center text-lg leading-none">+</span>
-          Add Transaction
+          <Plus className="h-5 w-5" aria-hidden="true" />
+          Add transaction
         </button>
 
         {SIDEBAR_ITEMS.map((item) => {
@@ -61,10 +74,10 @@ export function Sidebar({ userName, userImage }: SidebarProps) {
             <Link
               key={item.label + item.href}
               href={item.href}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
+              className={`sidebar-nav-link group flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-[background-color,color,transform] duration-200 ${
                 isActive
-                  ? "bg-blue-50 text-blue-700"
-                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                  ? "bg-surface-2 text-brand"
+                  : "text-muted-foreground hover:bg-surface-2 hover:text-foreground"
               }`}
             >
               <Icon className={`w-5 h-5 ${isActive ? "stroke-[2.5]" : ""}`} />
@@ -75,23 +88,29 @@ export function Sidebar({ userName, userImage }: SidebarProps) {
       </nav>
 
       {/* User */}
-      <div className="border-t border-slate-100 px-4 py-4 flex items-center gap-3">
-        <Link href="/profile" className="flex items-center gap-3 flex-1 min-w-0 rounded-lg hover:bg-slate-50 transition-colors -m-1 p-1">
+      <div className="desktop-sidebar-footer shrink-0 space-y-2 border-t border-border px-4 py-3">
+        <StreakChip streak={currentStreak} />
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs font-semibold text-muted-foreground">Appearance</span>
+          <ThemeToggle className="scale-[0.86] origin-right" />
+        </div>
+        <div className="flex items-center gap-3">
+        <Link href="/profile" className="flex items-center gap-3 flex-1 min-w-0 rounded-xl hover:bg-surface-2 transition-colors -m-1 p-1">
           {userImage ? (
             <Image
               src={userImage}
               alt={userName || "User"}
               width={36}
               height={36}
-              className="w-9 h-9 rounded-full ring-2 ring-slate-200"
+              className="sidebar-user-avatar h-9 w-9 rounded-full ring-2 ring-border"
             />
           ) : (
-            <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-semibold text-sm">
+            <div className="sidebar-user-avatar grid h-9 w-9 place-items-center rounded-full bg-mint text-sm font-semibold text-foreground">
               {userName?.[0] || "U"}
             </div>
           )}
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-slate-900 truncate">
+            <p className="text-sm font-semibold text-foreground truncate">
               {userName || "User"}
             </p>
           </div>
@@ -99,12 +118,14 @@ export function Sidebar({ userName, userImage }: SidebarProps) {
         <form action="/api/auth/signout" method="POST">
           <button
             type="submit"
-            className="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
-            title="Sign Out"
+            className="grid h-10 w-10 place-items-center text-muted-foreground hover:text-foreground rounded-full hover:bg-surface-2 transition-colors"
+            title="Sign out"
+            aria-label="Sign out"
           >
             <LogOut className="w-4 h-4" />
           </button>
         </form>
+        </div>
       </div>
     </aside>
   );

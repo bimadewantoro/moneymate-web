@@ -2,6 +2,7 @@
 
 import { TransactionDrawerProvider } from "@/features/transactions/contexts/TransactionDrawerContext";
 import { TransactionDrawer } from "@/features/transactions/components/TransactionDrawer";
+import { CommandPalette } from "@/components/command-palette/CommandPalette";
 
 interface Account {
   id: string;
@@ -38,6 +39,7 @@ export function DashboardShell({
         incomeCategories={incomeCategories}
         expenseCategories={expenseCategories}
       />
+      <CommandPalette />
     </TransactionDrawerProvider>
   );
 }

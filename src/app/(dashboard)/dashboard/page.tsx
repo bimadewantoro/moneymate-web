@@ -1,71 +1,42 @@
-import { auth, signOut } from "@/auth";
-import { redirect } from "next/navigation";
 import Link from "next/link";
-import {
-  getUserAccountsWithBalances,
-  getActiveFinanceAccounts,
-} from "@/server/db/queries/accounts";
+import { auth } from "@/auth";
+import { redirect } from "next/navigation";
+import { ArrowRight, Plus } from "lucide-react";
+import { CatMascot } from "@/components/mascot/CatMascot";
+import { PageHeader } from "@/components/ui/page-header";
+import { QuickActions } from "@/features/dashboard/components/QuickActions";
+import { SafeToSpendCard } from "@/features/dashboard/components/SafeToSpendCard";
+import { SpendingCalendar } from "@/features/dashboard/components/SpendingCalendar";
+import { TotalBalanceCard } from "@/features/dashboard/components/TotalBalanceCard";
+import { UpcomingBillsCard } from "@/features/dashboard/components/UpcomingBillsCard";
+import { DashboardWidgets } from "@/features/dashboard/components/DashboardWidgets";
+import { BudgetProgressCard } from "@/features/dashboard/components/BudgetProgressCard";
+import { NetWorthProgression } from "@/features/dashboard/components/NetWorthProgression";
+import { RecentTransactions } from "@/features/dashboard/components/RecentTransactions";
+import { SpendingBreakdown } from "@/features/dashboard/components/SpendingBreakdown";
+import { TrendAnalysis } from "@/features/dashboard/components/TrendAnalysis";
+import { WatchlistWidget } from "@/features/dashboard/components/WatchlistWidget";
+import { GoalCard } from "@/features/goals/components/GoalCard";
+import { CreateGoalModal } from "@/features/goals/components/CreateGoalModal";
+import { getActiveFinanceAccounts, getUserAccountsWithBalances } from "@/server/db/queries/accounts";
 import { getActiveCategories } from "@/server/db/queries/categories";
 import { getRecentTransactions } from "@/server/db/queries/transactions";
 import { getGoals } from "@/server/db/queries/goals";
-import {
-  getCurrentMonthStats,
-  getSpendingByCategory,
-  getMonthlyTrends,
-  getNetWorthProgression,
-  getBudgetStatus,
-  getWatchlistCategories,
-} from "@/server/db/queries/analytics";
-import { SpendingBreakdown } from "@/features/dashboard/components/SpendingBreakdown";
-import { TrendAnalysis } from "@/features/dashboard/components/TrendAnalysis";
-import { RecentTransactions } from "@/features/dashboard/components/RecentTransactions";
-import { NetWorthProgression } from "@/features/dashboard/components/NetWorthProgression";
-import { BudgetProgressCard } from "@/features/dashboard/components/BudgetProgressCard";
-import { WatchlistWidget } from "@/features/dashboard/components/WatchlistWidget";
-import { TotalBalanceCard } from "@/features/dashboard/components/TotalBalanceCard";
-import { GoalCard } from "@/features/goals/components/GoalCard";
-import { CreateGoalModal } from "@/features/goals/components/CreateGoalModal";
-import {
-  ArrowUpRight,
-  ArrowDownLeft,
-  ArrowRightLeft,
-  MoreHorizontal,
-  Plus,
-  Target,
-} from "lucide-react";
+import { getCurrentMonthStats, getMonthlyTrends, getNetWorthProgression, getBudgetStatus, getWatchlistCategories, getSpendingByCategory, getRecentExpenseAverage, getSpendingCalendar } from "@/server/db/queries/analytics";
+import { getUpcomingRecurringTransactions } from "@/server/db/queries/recurring";
+import { getDashboardWidgetPreferences } from "@/server/db/queries/preferences";
 
-const ACCOUNT_ICONS: Record<string, string> = {
-  bank: "🏦",
-  cash: "💵",
-  "e-wallet": "📱",
-  investment: "📈",
-  "credit-card": "💳",
-  other: "💳",
-};
-
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-  }).format(amount / 100); // Convert from cents
-}
+import { daysLeftInMonth, formatDate } from "@/lib/format";
 
 export default async function DashboardPage() {
   const session = await auth();
-
-  if (!session?.user?.id) {
-    redirect("/signin");
-  }
-
-  // Check if user needs onboarding (no accounts yet)
+  if (!session?.user?.id) redirect("/signin");
   const existingAccounts = await getUserAccountsWithBalances(session.user.id);
-  if (existingAccounts.length === 0) {
-    redirect("/onboarding");
-  }
+  if (existingAccounts.length === 0) redirect("/onboarding");
 
+  const now = new Date();
+  const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
   const [
-    accountsWithBalances,
     monthStats,
     spendingByCategory,
     monthlyTrends,
@@ -76,8 +47,11 @@ export default async function DashboardPage() {
     budgetStatus,
     watchlistCategories,
     savingsGoals,
+    upcomingBills,
+    spendingCalendar,
+    recentExpenseAverage,
+    dashboardPreferences,
   ] = await Promise.all([
-    Promise.resolve(existingAccounts), // Reuse the already fetched data
     getCurrentMonthStats(session.user.id),
     getSpendingByCategory(session.user.id),
     getMonthlyTrends(session.user.id, 6),
@@ -88,242 +62,40 @@ export default async function DashboardPage() {
     getBudgetStatus(session.user.id),
     getWatchlistCategories(session.user.id),
     getGoals(session.user.id),
+    getUpcomingRecurringTransactions(session.user.id, now, nextWeek),
+    getSpendingCalendar(session.user.id, now),
+    getRecentExpenseAverage(session.user.id),
+    getDashboardWidgetPreferences(session.user.id),
   ]);
 
-  const totalBalance = accountsWithBalances.reduce(
-    (sum, acc) => sum + acc.currentBalance,
-    0
-  );
+  const totalBalance = existingAccounts.reduce((sum, account) => sum + account.currentBalance, 0);
+  const totalBudgetLeft = budgetStatus.reduce((sum, budget) => sum + budget.remaining, 0);
+  const greeting = now.getHours() < 12 ? "Good morning" : now.getHours() < 18 ? "Good afternoon" : "Good evening";
+  const firstName = session.user.name?.split(" ")[0] || "there";
+  const mood = budgetStatus.some((budget) => budget.status === "over" || budget.status === "danger") ? "worried" : "happy";
+  const accountNames = Object.fromEntries(accounts.map((account) => [account.id, account.name]));
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* ═══ Mobile Header ═══ */}
-      <header className="md:hidden sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-slate-200/60 px-5 py-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-slate-500">Welcome back,</p>
-            <h1 className="text-lg font-bold tracking-tight text-slate-900">
-              {session.user.name?.split(" ")[0]} 👋
-            </h1>
-          </div>
-          {session.user.image && (
-            <img
-              src={session.user.image}
-              alt={session.user.name || "User"}
-              className="w-10 h-10 rounded-full ring-2 ring-slate-200"
-            />
-          )}
-        </div>
-      </header>
-
-      {/* ═══ Desktop Header (inside content area) ═══ */}
-      <header className="hidden md:flex items-center justify-between px-8 py-6 border-b border-slate-100 bg-white">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Welcome back, {session.user.name?.split(" ")[0]}!
-          </h1>
-          <p className="text-slate-500 text-sm">
-            Here&apos;s your financial overview
-          </p>
-        </div>
-        <form
-          action={async () => {
-            "use server";
-            await signOut({ redirectTo: "/" });
-          }}
-        >
-          <button
-            type="submit"
-            className="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors"
-          >
-            Sign Out
-          </button>
-        </form>
-      </header>
-
-      <main className="px-4 sm:px-6 lg:px-8 py-6 space-y-6 max-w-7xl mx-auto">
-        {/* ── Total Balance Card (Premium / Credit-card style) ── */}
-        <TotalBalanceCard
-          totalBalance={totalBalance}
-          monthlyIncome={monthStats.income}
-          monthlyExpenses={monthStats.expenses}
-          accounts={accountsWithBalances}
+    <div className="min-h-screen bg-background">
+      <header className="page-titlebar hidden items-center justify-between lg:flex">
+        <PageHeader
+          title={`${greeting}, ${firstName}.`}
+          description={`Here’s your money story for ${formatDate(now, { weekday: "long", day: "numeric", month: "long" })}. One small step at a time.`}
+          mascot={<CatMascot animated mood={mood} size={64} />}
         />
+        <Link className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-bold text-white shadow-soft transition hover:shadow-lift" href="/transactions"><Plus className="h-4 w-4" />View activity</Link>
+      </header>
 
-        {/* ── Quick Actions ── */}
-        <div className="flex items-center justify-center gap-6">
-          <Link
-            href="/transactions?type=income"
-            className="flex flex-col items-center gap-1.5"
-          >
-            <span className="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center text-green-600 hover:bg-green-100 transition-colors">
-              <ArrowUpRight className="w-5 h-5" />
-            </span>
-            <span className="text-xs font-medium text-slate-500">Income</span>
-          </Link>
-          <Link
-            href="/transactions?type=expense"
-            className="flex flex-col items-center gap-1.5"
-          >
-            <span className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-500 hover:bg-red-100 transition-colors">
-              <ArrowDownLeft className="w-5 h-5" />
-            </span>
-            <span className="text-xs font-medium text-slate-500">Expense</span>
-          </Link>
-          <Link
-            href="/transactions?type=transfer"
-            className="flex flex-col items-center gap-1.5"
-          >
-            <span className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 hover:bg-blue-100 transition-colors">
-              <ArrowRightLeft className="w-5 h-5" />
-            </span>
-            <span className="text-xs font-medium text-slate-500">
-              Transfer
-            </span>
-          </Link>
-          <Link
-            href="/pockets"
-            className="flex flex-col items-center gap-1.5"
-          >
-            <span className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition-colors">
-              <MoreHorizontal className="w-5 h-5" />
-            </span>
-            <span className="text-xs font-medium text-slate-500">More</span>
-          </Link>
-        </div>
-
-        {/* ── Watchlist ── */}
-        {watchlistCategories.length > 0 && (
-          <WatchlistWidget watchlist={watchlistCategories} />
-        )}
-
-        {/* ── Charts ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <SpendingBreakdown data={spendingByCategory} />
-          <TrendAnalysis data={monthlyTrends} />
-        </div>
-
-        {/* ── Budget ── */}
-        <BudgetProgressCard budgets={budgetStatus} />
-
-        {/* ── Savings Goals ── */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100">
-          <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
-            <div>
-              <h2 className="text-lg font-semibold tracking-tight text-slate-900">
-                Savings Goals
-              </h2>
-              <p className="text-sm text-slate-500">
-                Track progress towards your targets
-              </p>
-            </div>
-          </div>
-          <div className="p-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {savingsGoals.map((goal) => (
-                <GoalCard key={goal.id} goal={goal} />
-              ))}
-
-              {/* New Goal trigger card */}
-              <CreateGoalModal>
-                <button className="min-h-[180px] flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 hover:border-blue-300 hover:bg-blue-50/50 transition-all group cursor-pointer">
-                  <div className="w-12 h-12 rounded-xl bg-slate-100 group-hover:bg-blue-100 flex items-center justify-center transition-colors">
-                    <Plus className="w-5 h-5 text-slate-400 group-hover:text-blue-600 transition-colors" />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-sm font-medium text-slate-500 group-hover:text-blue-700 transition-colors">
-                      New Goal
-                    </p>
-                    <p className="text-xs text-slate-400">
-                      Start saving for something
-                    </p>
-                  </div>
-                </button>
-              </CreateGoalModal>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Net Worth ── */}
-        <NetWorthProgression data={netWorthData} />
-
-        {/* ── Accounts & Recent Transactions ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Accounts */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
-              <div>
-                <h2 className="text-lg font-semibold tracking-tight text-slate-900">
-                  Your Accounts
-                </h2>
-                <p className="text-sm text-slate-500">Live balances</p>
-              </div>
-              <Link
-                href="/pockets"
-                className="text-sm text-blue-700 hover:text-blue-800 font-medium"
-              >
-                Manage →
-              </Link>
-            </div>
-
-            {accountsWithBalances.length === 0 ? (
-              <div className="px-6 py-12 text-center">
-                <div className="text-4xl mb-3">🏦</div>
-                <h3 className="text-lg font-medium text-slate-900 mb-1">
-                  No accounts yet
-                </h3>
-                <p className="text-slate-500 mb-4">
-                  Add your first account to start tracking
-                </p>
-                <Link
-                  href="/pockets"
-                  className="inline-flex items-center px-4 py-2 brand-gradient text-white rounded-xl hover:shadow-md transition-shadow"
-                >
-                  Add Account
-                </Link>
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {accountsWithBalances.map((account) => (
-                  <div
-                    key={account.id}
-                    className="px-6 py-4 flex items-center justify-between hover:bg-slate-50 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-xl">
-                        {ACCOUNT_ICONS[account.type]}
-                      </div>
-                      <div>
-                        <p className="font-medium text-slate-900">
-                          {account.name}
-                        </p>
-                        <p className="text-xs text-slate-500 capitalize">
-                          {account.type.replace("-", " ")}
-                        </p>
-                      </div>
-                    </div>
-                    <p
-                      className={`font-semibold ${
-                        account.currentBalance >= 0
-                          ? "text-slate-900"
-                          : "text-red-500"
-                      }`}
-                    >
-                      {formatCurrency(account.currentBalance)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Recent Transactions */}
-          <RecentTransactions
-            transactions={recentTransactions}
-            categories={categories}
-            accounts={accounts}
-          />
-        </div>
+      <main className="mx-auto max-w-375 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+        <DashboardWidgets preferences={dashboardPreferences} widgets={[
+          { id: "overview", label: "Balance & safe to spend", content: <section className="grid gap-5 lg:grid-cols-12"><div className="lg:col-span-8"><TotalBalanceCard totalBalance={totalBalance} monthlyIncome={monthStats.income} monthlyExpenses={monthStats.expenses} accounts={existingAccounts} sparklineData={monthlyTrends.map((month) => month.net)} /></div><div className="lg:col-span-4"><SafeToSpendCard hasBudgets={budgetStatus.length > 0} remainingBudget={Math.max(0, totalBudgetLeft)} recentDailyAverage={recentExpenseAverage.perDay} daysLeft={daysLeftInMonth(now)} /></div></section> },
+          { id: "shortcuts", label: "Quick actions", content: <QuickActions /> },
+          { id: "spending", label: "Spending insights", content: <div className="space-y-5">{watchlistCategories.length > 0 && <WatchlistWidget watchlist={watchlistCategories} />}<section className="grid gap-5 lg:grid-cols-12"><div className="surface-card min-w-0 overflow-hidden p-2 sm:p-4 lg:col-span-7"><TrendAnalysis data={monthlyTrends} /></div><div className="min-w-0 lg:col-span-5"><SpendingBreakdown data={spendingByCategory} /></div></section></div> },
+          { id: "budget-goals", label: "Budgets & goals", content: <section className="grid gap-5 lg:grid-cols-12"><div className="lg:col-span-7"><BudgetProgressCard budgets={budgetStatus} /></div><section className="surface-card p-5 sm:p-6 lg:col-span-5"><div className="flex items-start justify-between gap-4"><div><h2 className="font-display text-lg font-bold">Goals in motion</h2><p className="mt-1 text-sm text-muted-foreground">A little progress is still progress.</p></div><Link aria-label="View all goals" className="grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-surface-2 hover:text-brand" href="/goals"><ArrowRight className="h-4 w-4" /></Link></div>{savingsGoals.length ? <div className="mt-4 grid gap-3">{savingsGoals.slice(0, 2).map((goal) => <GoalCard goal={goal} key={goal.id} />)}</div> : <div className="mt-4 rounded-2xl bg-surface-2 p-5 text-center"><p className="text-sm text-muted-foreground">Give your savings a destination.</p><CreateGoalModal><button className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-white"><Plus className="h-4 w-4" />Create a goal</button></CreateGoalModal></div>}</section></section> },
+          { id: "accounts", label: "Net worth & pockets", content: <section className="grid gap-5 lg:grid-cols-12"><div className="min-w-0 lg:col-span-7"><NetWorthProgression data={netWorthData} /></div><section className="surface-card overflow-hidden lg:col-span-5"><div className="flex items-start justify-between gap-3 p-5"><div><h2 className="font-display text-lg font-bold">Your pockets</h2><p className="mt-1 text-sm text-muted-foreground">Balances across your accounts</p></div><Link className="text-sm font-semibold text-brand underline-offset-4 hover:underline" href="/pockets">Manage</Link></div><div className="divide-y divide-border">{existingAccounts.slice(0, 5).map((account) => <div className="flex items-center justify-between gap-3 px-5 py-3.5" key={account.id}><div className="min-w-0"><p className="truncate text-sm font-semibold">{account.name}</p><p className="mt-0.5 text-xs capitalize text-muted-foreground">{account.type.replace("-", " ")}</p></div><p className="shrink-0 text-sm font-bold tabular-nums">{new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(account.currentBalance / 100)}</p></div>)}</div></section></section> },
+          { id: "activity", label: "Bills & recent activity", content: <section className="grid gap-5 lg:grid-cols-2"><UpcomingBillsCard bills={upcomingBills} accountNames={accountNames} /><RecentTransactions transactions={recentTransactions} categories={categories} accounts={accounts} /></section> },
+          { id: "calendar", label: "Spending calendar", content: <SpendingCalendar days={spendingCalendar.days} monthKey={spendingCalendar.monthKey} currentMonthKey={spendingCalendar.currentMonthKey} firstWeekday={spendingCalendar.firstWeekday} daysInMonth={spendingCalendar.daysInMonth} /> },
+        ]} />
       </main>
     </div>
   );

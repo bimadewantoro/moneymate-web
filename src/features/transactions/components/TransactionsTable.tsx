@@ -1,6 +1,11 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { toast } from "sonner";
+import { Download, Pencil, Plus, Trash2 } from "lucide-react";
+import { useTransactionDrawer } from "@/features/transactions/contexts/TransactionDrawerContext";
+import { bulkDeleteTransactionsAction, bulkSetTransactionCategoryAction, deleteTransactionAction } from "@/features/transactions/actions";
+import { downloadCsv, toCsv } from "@/lib/csv";
 import {
   useReactTable,
   getCoreRowModel,
@@ -10,7 +15,6 @@ import {
   createColumnHelper,
   SortingState,
 } from "@tanstack/react-table";
-import { deleteTransactionAction } from "@/features/transactions/actions";
 import { EditTransactionModal } from "./EditTransactionModal";
 import { TransactionFilters, FilterState, defaultFilters } from "./TransactionFilters";
 
@@ -23,6 +27,8 @@ interface Transaction {
   fromAccountId: string | null;
   toAccountId: string | null;
   date: Date;
+  notes?: string | null;
+  tags?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -80,6 +86,10 @@ export function TransactionsTable({
   const [filters, setFilters] = useState<FilterState>(initialFilters);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [confirmDeleteIds, setConfirmDeleteIds] = useState<string[] | null>(null);
+  const [bulkCategoryId, setBulkCategoryId] = useState("");
+  const { openDrawer } = useTransactionDrawer();
 
   // Derive sorting state from filters
   const sorting: SortingState = useMemo(() => {
@@ -181,22 +191,77 @@ export function TransactionsTable({
     }).format(new Date(date));
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this transaction?")) return;
-    
-    setDeletingId(id);
+  const handleDelete = (id: string) => setConfirmDeleteIds([id]);
+
+  const toggleSelected = (id: string, checked: boolean) => {
+    setSelectedIds((current) => {
+      if (!checked) return current.filter((selectedId) => selectedId !== id);
+      if (current.includes(id)) return current;
+      if (current.length >= 100) {
+        toast.error("Select up to 100 transactions at a time");
+        return current;
+      }
+      return [...current, id];
+    });
+  };
+
+  const confirmDelete = async () => {
+    if (!confirmDeleteIds?.length) return;
+    setDeletingId(confirmDeleteIds.length === 1 ? confirmDeleteIds[0] : "bulk");
     try {
-      const result = await deleteTransactionAction(id);
-      if (!result.success) {
-        alert(result.error);
+      const result = confirmDeleteIds.length === 1
+        ? await deleteTransactionAction(confirmDeleteIds[0])
+        : await bulkDeleteTransactionsAction(confirmDeleteIds);
+      if (result.success) {
+        toast.success(`${confirmDeleteIds.length === 1 ? "Transaction" : `${result.data} transactions`} deleted`);
+        setSelectedIds((current) => current.filter((id) => !confirmDeleteIds.includes(id)));
+      } else {
+        toast.error(result.error);
       }
     } catch (error) {
       console.error("Error deleting transaction:", error);
-      alert("Failed to delete transaction");
+      toast.error("Could not delete the selected transactions");
     } finally {
       setDeletingId(null);
+      setConfirmDeleteIds(null);
     }
   };
+
+  const exportTransactions = (rows: Transaction[]) => {
+    if (!rows.length) return toast.error("There are no transactions to export");
+    const csvRows = rows.map((tx) => ({
+      Date: new Date(tx.date).toLocaleDateString("id-ID"),
+      Type: tx.type,
+      Description: tx.description ?? "",
+      Category: tx.categoryId ? categoryMap.get(tx.categoryId)?.name ?? "" : "",
+      Account: tx.type === "transfer"
+        ? `${accountMap.get(tx.fromAccountId ?? "")?.name ?? ""} → ${accountMap.get(tx.toAccountId ?? "")?.name ?? ""}`
+        : tx.type === "income"
+          ? accountMap.get(tx.toAccountId ?? "")?.name ?? ""
+          : accountMap.get(tx.fromAccountId ?? "")?.name ?? "",
+      Amount: tx.amount,
+      Currency: "IDR",
+    }));
+    downloadCsv(`moneymate-transactions-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(csvRows));
+    toast.success(`Exported ${rows.length} transactions`);
+  };
+
+  const bulkCategorize = async () => {
+    if (!bulkCategoryId || !selectedIds.length) return;
+    const result = await bulkSetTransactionCategoryAction(selectedIds, bulkCategoryId);
+    if (result.success) {
+      toast.success(`Category updated for ${result.data} transactions`);
+      setSelectedIds([]);
+      setBulkCategoryId("");
+    } else toast.error(result.error);
+  };
+
+  const selectedType = selectedIds.length
+    ? new Set(transactions.filter((tx) => selectedIds.includes(tx.id)).map((tx) => tx.type))
+    : new Set<string>();
+  const bulkCategories = selectedType.size === 1 && !selectedType.has("transfer")
+    ? categories.filter((category) => category.type === [...selectedType][0])
+    : [];
 
   const columns = useMemo(
     () => [
@@ -313,7 +378,7 @@ export function TransactionsTable({
           <div className="flex items-center gap-1">
             <button
               onClick={() => setEditingTransaction(info.row.original)}
-              className="p-2 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
+              className="p-2 text-muted-foreground hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
               title="Edit transaction"
             >
               <svg
@@ -334,7 +399,7 @@ export function TransactionsTable({
             <button
               onClick={() => handleDelete(info.row.original.id)}
               disabled={deletingId === info.row.original.id}
-              className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+              className="p-2 text-muted-foreground hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
               title="Delete transaction"
             >
               <svg
@@ -386,8 +451,35 @@ export function TransactionsTable({
 
   return (
     <div>
-      {/* Filters */}
-      <div className="px-6 py-4 border-b border-slate-100">
+      {/* Actions and filters */}
+      <div className="px-4 sm:px-6 py-4 border-b border-slate-100 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => openDrawer()} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">
+              <Plus className="h-4 w-4" /> New transaction
+            </button>
+            <button type="button" onClick={() => exportTransactions(selectedIds.length ? transactions.filter((tx) => selectedIds.includes(tx.id)) : filteredTransactions)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-surface-2">
+              <Download className="h-4 w-4" /> Export {selectedIds.length ? `(${selectedIds.length})` : "filtered"}
+            </button>
+          </div>
+          <span className="text-sm text-muted-foreground">Select rows to bulk edit</span>
+        </div>
+        {selectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-2 p-3" aria-live="polite">
+            <span className="mr-1 text-sm font-medium">{selectedIds.length} selected</span>
+            {bulkCategories.length > 0 && (
+              <>
+                <select aria-label="Set category for selected transactions" value={bulkCategoryId} onChange={(event) => setBulkCategoryId(event.target.value)} className="min-h-10 rounded-lg border border-border bg-background px-3 text-sm">
+                  <option value="">Choose category…</option>
+                  {bulkCategories.map((category) => <option key={category.id} value={category.id}>{category.icon || "📁"} {category.name}</option>)}
+                </select>
+                <button type="button" onClick={bulkCategorize} disabled={!bulkCategoryId} className="min-h-10 rounded-lg border border-border bg-background px-3 text-sm font-medium disabled:opacity-50">Apply category</button>
+              </>
+            )}
+            <button type="button" onClick={() => setConfirmDeleteIds(selectedIds)} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-danger hover:bg-danger/10"><Trash2 className="h-4 w-4" /> Delete selected</button>
+            <button type="button" onClick={() => setSelectedIds([])} className="min-h-10 rounded-lg px-3 text-sm text-muted-foreground hover:bg-background">Clear selection</button>
+          </div>
+        )}
         <TransactionFilters
           accounts={accounts}
           categories={categories}
@@ -415,11 +507,50 @@ export function TransactionsTable({
           </button>
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        <div className="space-y-3 p-4 md:hidden">
+          {table.getRowModel().rows.map((row) => {
+            const tx = row.original;
+            const category = tx.categoryId ? categoryMap.get(tx.categoryId) : null;
+            const fromAccount = tx.fromAccountId ? accountMap.get(tx.fromAccountId) : null;
+            const toAccount = tx.toAccountId ? accountMap.get(tx.toAccountId) : null;
+            const accountLabel = tx.type === "transfer"
+              ? `${fromAccount?.name ?? "Pocket"} → ${toAccount?.name ?? "Pocket"}`
+              : tx.type === "income" ? toAccount?.name : fromAccount?.name;
+            const amountPrefix = tx.type === "income" ? "+" : tx.type === "expense" ? "−" : "";
+            return (
+              <article key={tx.id} className={`rounded-2xl border border-border bg-surface p-4 ${selectedIds.includes(tx.id) ? "ring-2 ring-brand/40" : ""}`}>
+                <div className="flex items-start gap-3">
+                  <input type="checkbox" aria-label={`Select ${tx.description || "transaction"}`} checked={selectedIds.includes(tx.id)} onChange={(event) => toggleSelected(tx.id, event.target.checked)} className="mt-1 h-4 w-4 rounded border-border accent-brand" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-foreground">{tx.description || (tx.type === "transfer" ? "Transfer" : "No description")}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{formatDate(tx.date)}{accountLabel ? ` · ${accountLabel}` : ""}</p>
+                      </div>
+                      <p className={`shrink-0 text-sm font-bold tabular-nums ${tx.type === "income" ? "text-income" : tx.type === "expense" ? "text-expense" : "text-brand"}`}>{amountPrefix}{formatCurrency(tx.amount)}</p>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-medium text-muted-foreground">{tx.type}{category ? ` · ${category.icon || "📁"} ${category.name}` : ""}</span>
+                      <div className="flex gap-1">
+                        <button type="button" aria-label={`Edit ${tx.description || "transaction"}`} onClick={() => setEditingTransaction(tx)} className="grid h-10 w-10 place-items-center rounded-lg text-muted-foreground hover:bg-surface-2 hover:text-brand"><Pencil className="h-4 w-4" /></button>
+                        <button type="button" aria-label={`Delete ${tx.description || "transaction"}`} onClick={() => handleDelete(tx.id)} className="grid h-10 w-10 place-items-center rounded-lg text-muted-foreground hover:bg-red-50 hover:text-red-700"><Trash2 className="h-4 w-4" /></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full">
             <thead>
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id} className="border-b border-slate-100">
+                  <th className="px-4 py-3 text-left">
+                    <input type="checkbox" aria-label="Select up to 100 filtered transactions" checked={filteredTransactions.length > 0 && filteredTransactions.slice(0, 100).every((tx) => selectedIds.includes(tx.id))} onChange={(event) => setSelectedIds(event.target.checked ? filteredTransactions.slice(0, 100).map((tx) => tx.id) : [])} className="h-4 w-4 rounded border-border accent-brand" />
+                  </th>
                   {headerGroup.headers.map((header) => (
                     <th
                       key={header.id}
@@ -453,8 +584,11 @@ export function TransactionsTable({
               {table.getRowModel().rows.map((row) => (
                 <tr
                   key={row.id}
-                  className="hover:bg-slate-50 transition-colors"
+                  className={`hover:bg-slate-50 transition-colors ${selectedIds.includes(row.original.id) ? "bg-brand/5" : ""}`}
                 >
+                  <td className="px-4 py-4">
+                    <input type="checkbox" aria-label={`Select ${row.original.description || "transaction"}`} checked={selectedIds.includes(row.original.id)} onChange={(event) => toggleSelected(row.original.id, event.target.checked)} className="h-4 w-4 rounded border-border accent-brand" />
+                  </td>
                   {row.getVisibleCells().map((cell) => (
                     <td key={cell.id} className="px-6 py-4 whitespace-nowrap">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -465,6 +599,7 @@ export function TransactionsTable({
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {/* Pagination */}
@@ -497,6 +632,19 @@ export function TransactionsTable({
               Next
             </button>
           </div>
+        </div>
+      )}
+
+      {confirmDeleteIds && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/45 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmDeleteIds(null); }}>
+          <section role="alertdialog" aria-modal="true" aria-labelledby="delete-transactions-title" aria-describedby="delete-transactions-description" className="w-full max-w-md rounded-2xl bg-background p-6 shadow-2xl">
+            <h2 id="delete-transactions-title" className="text-lg font-semibold text-foreground">Delete {confirmDeleteIds.length === 1 ? "transaction" : `${confirmDeleteIds.length} transactions` }?</h2>
+            <p id="delete-transactions-description" className="mt-2 text-sm text-muted-foreground">This cannot be undone. The selected records will be removed from your history.</p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button type="button" onClick={() => setConfirmDeleteIds(null)} className="min-h-10 rounded-lg border border-border px-4 text-sm font-medium">Keep transactions</button>
+              <button type="button" onClick={confirmDelete} disabled={deletingId !== null} className="min-h-10 rounded-lg bg-danger px-4 text-sm font-semibold text-white disabled:opacity-60">{deletingId !== null ? "Deleting…" : "Delete"}</button>
+            </div>
+          </section>
         </div>
       )}
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { X, Trash2 } from "lucide-react";
 import { updateAccountAction, deleteAccountAction } from "@/features/settings/actions";
 
@@ -11,6 +12,7 @@ interface Account {
   initialBalance: number;
   currency: string;
   icon: string | null;
+  color: string | null;
   isActive: boolean;
 }
 
@@ -36,11 +38,13 @@ export function EditAccountModal({
 }: EditAccountModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [formData, setFormData] = useState({
     name: account.name,
     type: account.type,
     initialBalance: account.initialBalance.toString(),
     currency: account.currency,
+    color: account.color || "#f4b942",
     isActive: account.isActive,
   });
 
@@ -51,6 +55,7 @@ export function EditAccountModal({
       type: account.type,
       initialBalance: account.initialBalance.toString(),
       currency: account.currency,
+      color: account.color || "#f4b942",
       isActive: account.isActive,
     });
   }, [account]);
@@ -64,39 +69,36 @@ export function EditAccountModal({
         name: formData.name,
         type: formData.type,
         initialBalance: parseFloat(formData.initialBalance) || 0,
-        currency: "IDR", // Currency is temporarily disabled - IDR is set as default
+        currency: "IDR",
+        color: formData.color,
         isActive: formData.isActive,
       });
 
       if (result.success) {
         onClose();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error("Error updating account:", error);
-      alert("Failed to update account");
+      toast.error("Could not save this pocket. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this account? This action cannot be undone.")) {
-      return;
-    }
-
     setIsDeleting(true);
     try {
       const result = await deleteAccountAction(account.id);
       if (result.success) {
         onClose();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error("Error deleting account:", error);
-      alert("Failed to delete account");
+      toast.error("Could not delete this pocket. Please try again.");
     } finally {
       setIsDeleting(false);
     }
@@ -187,7 +189,13 @@ export function EditAccountModal({
               />
             </div>
 
-            {/* Currency is temporarily disabled - IDR is set as default */}
+            <div>
+              <label htmlFor="account-color" className="mb-1 block text-sm font-medium text-slate-700">Pocket color</label>
+              <div className="flex items-center gap-3">
+                <input id="account-color" type="color" value={formData.color} onChange={(event) => setFormData({ ...formData, color: event.target.value })} className="h-11 w-16 cursor-pointer rounded-lg border border-slate-200 bg-white p-1" />
+                <span className="text-sm text-slate-500">A little color to spot this pocket quickly.</span>
+              </div>
+            </div>
 
             {/* Active Status */}
             <div className="flex items-center gap-3">
@@ -212,7 +220,7 @@ export function EditAccountModal({
             <div className="flex justify-between items-center pt-4 border-t border-slate-100">
               <button
                 type="button"
-                onClick={handleDelete}
+                onClick={() => setConfirmDelete(true)}
                 disabled={isDeleting}
                 className="inline-flex items-center gap-2 px-4 py-2.5 min-h-11 text-red-600 hover:bg-red-50 rounded-lg transition-colors text-sm font-medium disabled:opacity-50"
               >
@@ -239,6 +247,18 @@ export function EditAccountModal({
           </form>
         </div>
       </div>
+      {confirmDelete && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 p-4">
+          <section role="alertdialog" aria-modal="true" aria-labelledby="delete-account-title" className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+            <h3 id="delete-account-title" className="text-lg font-semibold text-slate-900">Delete {account.name}?</h3>
+            <p className="mt-2 text-sm text-slate-600">This removes the pocket. Transactions linked to it will remain in your history without an account.</p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button type="button" onClick={() => setConfirmDelete(false)} className="min-h-11 rounded-lg border border-slate-200 px-4 text-sm font-medium">Keep pocket</button>
+              <button type="button" onClick={handleDelete} disabled={isDeleting} className="min-h-11 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white disabled:opacity-60">{isDeleting ? "Deleting…" : "Delete pocket"}</button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

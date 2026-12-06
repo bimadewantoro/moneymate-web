@@ -25,6 +25,7 @@ export function ApiKeySettings() {
   const [newKeyPlaintext, setNewKeyPlaintext] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<ApiKeyItem | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const fetchKeys = useCallback(async () => {
@@ -74,18 +75,15 @@ export function ApiKeySettings() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to revoke this API key? External agents using it will be disconnected.")) {
-      return;
-    }
-
     try {
       setDeletingId(id);
       const res = await fetch(`/api/keys/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Failed to revoke API key");
       setKeys((prev) => prev.filter((k) => k.id !== id));
+      setRevokeTarget(null);
     } catch (err) {
       console.error(err);
-      alert("Failed to delete API key");
+      setError("Could not revoke this key. Please try again.");
     } finally {
       setDeletingId(null);
     }
@@ -188,7 +186,7 @@ export function ApiKeySettings() {
               </div>
 
               <button
-                onClick={() => handleDelete(key.id)}
+                onClick={() => setRevokeTarget(key)}
                 disabled={deletingId === key.id}
                 className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                 title="Revoke Key"
@@ -331,6 +329,17 @@ export function ApiKeySettings() {
               </div>
             </form>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!revokeTarget} onOpenChange={(open) => { if (!open) setRevokeTarget(null); }}>
+        <DialogContent className="p-6">
+          <DialogTitle>Revoke this access key?</DialogTitle>
+          <DialogDescription className="mt-2">{revokeTarget?.name} will no longer be able to access your MoneyMate account. Connected tools will need a new key.</DialogDescription>
+          <div className="mt-6 flex justify-end gap-2">
+            <button type="button" onClick={() => setRevokeTarget(null)} className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold">Keep key</button>
+            <button type="button" onClick={() => revokeTarget && handleDelete(revokeTarget.id)} disabled={!revokeTarget || deletingId === revokeTarget?.id} className="min-h-11 rounded-xl bg-danger px-4 text-sm font-semibold text-white disabled:opacity-60">{deletingId === revokeTarget?.id ? "Revoking…" : "Revoke key"}</button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

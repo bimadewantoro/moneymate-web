@@ -1,553 +1,361 @@
 import { auth } from "@/auth";
 import Link from "next/link";
 import Image from "next/image";
+import { CatMascot } from "@/components/mascot/CatMascot";
 import {
-  BarChart3,
-  Wallet,
-  TrendingUp,
-  ShieldCheck,
-  PiggyBank,
-  ScanLine,
-  ArrowUpRight,
+  Activity,
   ArrowDownLeft,
-  Target,
+
+  ArrowRight,
+  ArrowUpRight,
+  BarChart3,
+  CalendarDays,
+  CalendarRange,
+  Check,
+  ChevronRight,
   CircleDollarSign,
-  ClipboardList,
-  Sparkles,
-  Bot,
-  Key,
-  Terminal,
-  Zap,
+
+  Command,
+  FileSpreadsheet,
+  FileText,
+
+  KeyRound,
+
+  LockKeyhole,
+  MessageCircle,
+  Moon,
+  PiggyBank,
+  Repeat2,
+  ScanLine,
+  Search,
+
+  SlidersHorizontal,
+
+  Target,
+  TrendingUp,
+  Wallet,
 } from "lucide-react";
 
-const FEATURES = [
-  {
-    icon: Bot,
-    title: "Remote MCP Server",
-    description:
-      "Connect your personal financial data to Claude Desktop, Hermes Agent, and custom AI tools securely with personal API keys.",
-  },
-  {
-    icon: ScanLine,
-    title: "AI Receipt Scanner",
-    description:
-      "Snap a photo of any receipt and let Google AI auto-extract merchant, amount, and category instantly.",
-  },
+
+const OVERVIEW_FEATURES = [
   {
     icon: BarChart3,
-    title: "Expense Tracking",
-    description:
-      "Monitor every transaction in real-time. Categorize spending and see exactly where your money goes.",
+    title: "A dashboard with the useful context",
+    description: "Review account balances, recent activity, income and expense trends, spending by category, and net-worth history.",
   },
   {
     icon: PiggyBank,
-    title: "Smart Budgeting",
-    description:
-      "Set monthly limits per category. Visual progress bars & alerts keep you from overspending.",
+    title: "Monthly category budgets",
+    description: "Set category limits and see progress, remaining amounts, and categories that are getting close to their budget.",
   },
   {
-    icon: TrendingUp,
-    title: "Visual Insights",
-    description:
-      "Beautiful charts and analytics reveal spending patterns so you make informed decisions.",
+    icon: CalendarDays,
+    title: "Daily spending calendar",
+    description: "See how spending varies by day, inspect daily totals, and browse earlier months on the dashboard or in Insights.",
   },
   {
-    icon: Wallet,
-    title: "Multiple Accounts",
-    description:
-      "Manage bank accounts, e-wallets, cash, and investments all in one unified dashboard.",
+    icon: CircleDollarSign,
+    title: "A budget-aware daily estimate",
+    description: "The dashboard combines remaining budget and your recent average spending into a practical safe-to-spend estimate.",
   },
+];
+
+const PLANNING_FEATURES = [
   {
     icon: Target,
-    title: "Savings Goals",
-    description:
-      "Set targets for vacations, gadgets, or emergency funds. Track your progress with visual milestones.",
+    title: "Savings goals",
+    description: "Set an amount and target date, add funds as you go, and keep progress visible.",
   },
   {
-    icon: ShieldCheck,
-    title: "Secure & Private",
-    description:
-      "Sign in with Google OAuth, SSL-encrypted data, and privacy-first design. Your finances stay yours.",
+    icon: Repeat2,
+    title: "Recurring transactions and bills",
+    description: "Set daily, weekly, monthly, or yearly schedules. Choose manual posting or auto-post, and pause or resume a schedule whenever plans change.",
+  },
+  {
+    icon: CalendarRange,
+    title: "Upcoming schedule view",
+    description: "Keep upcoming recurring items close to your recent activity on the dashboard.",
+  },
+];
+
+const PERSONAL_FEATURES = [
+  {
+    icon: SlidersHorizontal,
+    title: "A dashboard you can arrange",
+    description: "Hide or reorder dashboard sections; your layout is saved to your account.",
+  },
+  {
+    icon: Activity,
+    title: "Activity, streaks, and achievements",
+    description: "See your recent logging activity, XP, levels, and earned badges as you build a routine.",
+  },
+  {
+    icon: Moon,
+    title: "Light, dark, or system appearance",
+    description: "Choose the theme that feels right, or follow your device setting.",
+  },
+  {
+    icon: Command,
+    title: "Quick jump and transaction search",
+    description: "Use Ctrl/⌘ K to jump to a page, open quick actions, or search your transaction descriptions.",
   },
 ];
 
 export default async function Home() {
   const session = await auth();
+  const startHref = session ? "/dashboard" : "/signin";
 
   return (
-    <div className="min-h-screen bg-white overflow-hidden">
-      {/* ═══════ NAV ═══════ */}
-      <nav className="relative z-20 px-5 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="relative w-10 h-10 flex items-center justify-center">
-               <Image
-                src="/moneymate-logo.png"
-                alt="MoneyMate Icon"
-                width={40}
-                height={40}
-                className="rounded-xl object-contain"
-                priority
-              />
-            </div>
-            <span className="text-xl font-bold tracking-tight brand-gradient-text">
-              MoneyMate
-            </span>
+    <main className="marketing-page min-h-screen overflow-hidden">
+      <nav aria-label="Main navigation" className="relative z-20 border-b border-border bg-background px-5">
+        <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4">
+          <Link aria-label="MoneyMate home" className="inline-flex items-center gap-2.5 rounded-xl" href="/">
+            <Image alt="" className="h-10 w-10 rounded-xl object-contain" height={40} priority src="/moneymate-logo.png" width={40} />
+            <span className="font-display text-xl font-bold tracking-tight text-foreground">MoneyMate</span>
+          </Link>
+          <div className="flex items-center gap-2 sm:gap-5">
+            <Link className="hidden text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex" href="#features">Features</Link>
+            <Link className="hidden text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex" href="#ai-tools">AI &amp; integrations</Link>
+            <Link className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-2" href={session ? "/dashboard" : "/signin"}>
+              {session ? "Open dashboard" : "Sign in"}
+            </Link>
           </div>
-
-          {session ? (
-            <Link
-              href="/dashboard"
-              className="brand-gradient px-5 py-2.5 text-white rounded-full text-sm font-semibold shadow-md shadow-blue-700/20 hover:shadow-lg transition-shadow"
-            >
-              Dashboard
-            </Link>
-          ) : (
-            <Link
-              href="/signin"
-              className="brand-gradient px-5 py-2.5 text-white rounded-full text-sm font-semibold shadow-md shadow-blue-700/20 hover:shadow-lg transition-shadow"
-            >
-              Sign In
-            </Link>
-          )}
         </div>
       </nav>
 
-      {/* ═══════ HERO ═══════ */}
-      <section className="relative mesh-gradient px-5 pt-12 pb-20 sm:pt-20 sm:pb-28">
-        {/* Decorative blobs */}
-        <div className="absolute top-20 left-0 w-72 h-72 bg-blue-200/40 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-80 h-80 bg-green-200/30 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 max-w-7xl mx-auto">
-          <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
-            {/* Copy */}
-            <div className="flex-1 text-center lg:text-left max-w-2xl mx-auto lg:mx-0">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-green-50 border border-green-200 rounded-full mb-6">
-                <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse-soft" />
-                <span className="text-xs font-medium text-green-700">
-                  Free &amp; open-source
-                </span>
-              </div>
-
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-slate-900 mb-5 leading-[1.1]">
-                Master Your{" "}
-                <span className="brand-gradient-text">Money, Mate.</span>
-              </h1>
-
-              <p className="text-lg text-slate-500 leading-relaxed max-w-lg mx-auto lg:mx-0 mb-8">
-                Track expenses, set budgets, and gain powerful insights into
-                your spending habits — all from your pocket.
-              </p>
-
-              <div className="flex flex-col sm:flex-row items-center gap-3 justify-center lg:justify-start">
-                {session ? (
-                  <Link
-                    href="/dashboard"
-                    className="group brand-gradient px-8 py-4 text-white rounded-full font-semibold text-lg shadow-lg shadow-blue-700/25 hover:shadow-xl hover:-translate-y-0.5 transition-all"
-                  >
-                    Go to Dashboard
-                    <span className="ml-2 inline-block group-hover:translate-x-1 transition-transform">
-                      →
-                    </span>
-                  </Link>
-                ) : (
-                  <>
-                    <Link
-                      href="/signin"
-                      className="group brand-gradient px-8 py-4 text-white rounded-full font-semibold text-lg shadow-lg shadow-blue-700/25 hover:shadow-xl hover:-translate-y-0.5 transition-all"
-                    >
-                      Get Started Free
-                      <span className="ml-2 inline-block group-hover:translate-x-1 transition-transform">
-                        →
-                      </span>
-                    </Link>
-                    <a
-                      href="#features"
-                      className="px-8 py-4 bg-white/60 backdrop-blur-sm text-slate-700 rounded-full font-semibold text-lg hover:bg-white transition-all border border-slate-200"
-                    >
-                      Learn More
-                    </a>
-                  </>
-                )}
-              </div>
-
-              {/* Trust badges */}
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6 mt-10">
-                <div className="flex items-center gap-2 text-slate-400">
-                  <ShieldCheck className="w-4 h-4" />
-                  <span className="text-xs font-medium">Easy to Use</span>
-                </div>
-                <div className="flex items-center gap-2 text-slate-400">
-                  <TrendingUp className="w-4 h-4" />
-                  <span className="text-xs font-medium">Real-time Tracking</span>
-                </div>
-                <div className="flex items-center gap-2 text-slate-400">
-                  <Wallet className="w-4 h-4" />
-                  <span className="text-xs font-medium">100 % Free</span>
-                </div>
-              </div>
-            </div>
-
-            {/* ── Phone Mock-up ── */}
-            <div className="shrink-0 relative w-70 sm:w-75">
-              <div className="animate-float">
-                {/* Phone frame */}
-                <div className="relative bg-white rounded-[2.5rem] shadow-2xl shadow-slate-300/50 border border-slate-200 p-3 overflow-hidden">
-                  {/* Notch */}
-                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-28 h-6 bg-white rounded-b-2xl z-10" />
-
-                  {/* Screen content */}
-                  <div className="rounded-4xl overflow-hidden bg-slate-50">
-                    {/* Status bar */}
-                    <div className="brand-gradient px-5 pt-8 pb-6 text-white">
-                      <p className="text-xs text-white/70 mb-1">
-                        Total Balance
-                      </p>
-                      <p className="text-2xl font-bold tracking-tight">
-                        Rp 12.450.000
-                      </p>
-                      <div className="flex items-center gap-3 mt-3">
-                        <span className="flex items-center gap-1 text-xs text-green-300">
-                          <ArrowUpRight className="w-3 h-3" /> Rp 8.200.000
-                        </span>
-                        <span className="flex items-center gap-1 text-xs text-red-300">
-                          <ArrowDownLeft className="w-3 h-3" /> Rp 3.150.000
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Mini transaction list */}
-                    <div className="px-4 py-3 space-y-3">
-                      {[
-                        {
-                          label: "Salary",
-                          amount: "+ Rp 8.200.000",
-                          color: "text-green-600",
-                          bg: "bg-green-50",
-                          icon: ArrowUpRight,
-                        },
-                        {
-                          label: "Groceries",
-                          amount: "- Rp 450.000",
-                          color: "text-red-500",
-                          bg: "bg-red-50",
-                          icon: ArrowDownLeft,
-                        },
-                        {
-                          label: "Freelance",
-                          amount: "+ Rp 1.500.000",
-                          color: "text-green-600",
-                          bg: "bg-green-50",
-                          icon: ArrowUpRight,
-                        },
-                      ].map((tx) => (
-                        <div
-                          key={tx.label}
-                          className="flex items-center justify-between"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <div
-                              className={`w-8 h-8 ${tx.bg} rounded-xl flex items-center justify-center`}
-                            >
-                              <tx.icon
-                                className={`w-3.5 h-3.5 ${tx.color}`}
-                              />
-                            </div>
-                            <span className="text-xs font-medium text-slate-700">
-                              {tx.label}
-                            </span>
-                          </div>
-                          <span
-                            className={`text-xs font-semibold ${tx.color}`}
-                          >
-                            {tx.amount}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════ FEATURES ═══════ */}
-      <section
-        id="features"
-        className="px-5 py-16 sm:py-24 max-w-7xl mx-auto"
-      >
-        <div className="text-center mb-12">
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mb-3">
-            Everything you need to{" "}
-            <span className="brand-gradient-text">grow your wealth</span>
-          </h2>
-          <p className="text-slate-500 max-w-2xl mx-auto">
-            Powerful features wrapped in a beautiful, mobile-first experience.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-          {FEATURES.map((f) => (
-            <div
-              key={f.title}
-              className="group glass-card rounded-2xl p-6 hover:shadow-md hover:-translate-y-1 transition-all duration-300 border border-slate-100"
-            >
-              <div className="w-12 h-12 brand-gradient rounded-xl flex items-center justify-center mb-4 shadow-sm group-hover:scale-110 transition-transform">
-                <f.icon className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-lg font-semibold text-slate-900 mb-2 tracking-tight">
-                {f.title}
-              </h3>
-              <p className="text-sm text-slate-500 leading-relaxed">
-                {f.description}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ═══════ MCP SPOTLIGHT SECTION ═══════ */}
-      <section className="px-5 py-16 sm:py-24 bg-gradient-to-b from-white via-slate-50/70 to-slate-50 border-t border-b border-slate-100">
-        <div className="max-w-7xl mx-auto">
-          <div className="bg-slate-900 rounded-3xl p-8 sm:p-12 lg:p-16 text-white relative overflow-hidden shadow-xl shadow-slate-900/10">
-            {/* Background glowing accents */}
-            <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/15 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-              {/* Left Column: Description & Benefits */}
-              <div className="lg:col-span-7 space-y-6">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-blue-500/10 border border-blue-400/20 rounded-full">
-                  <Bot className="w-4 h-4 text-blue-400" />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-blue-300">
-                    Model Context Protocol (MCP)
-                  </span>
-                </div>
-
-                <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-tight">
-                  Supercharge Your Finances with{" "}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-teal-300 to-emerald-400">
-                    External AI Agents
-                  </span>
-                </h2>
-
-                <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
-                  MoneyMate now features a native, cloud-hosted <strong>Model Context Protocol (MCP) Server</strong>. Connect your personal financial context directly to AI assistants like <strong>Claude Desktop, Hermes Agent, and Cursor</strong> without exposing sensitive credentials or running local scripts.
-                </p>
-
-                <p className="text-slate-400 text-sm sm:text-base leading-relaxed">
-                  Generate personal API keys with strict multi-user isolation. Your AI companion can now analyze your spending patterns, query remaining budgets, calculate net worth trends, and create transactions on your behalf in real-time.
-                </p>
-
-                {/* Key Benefit Badges */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
-                  <div className="bg-slate-800/80 border border-slate-700/60 rounded-xl p-3.5">
-                    <div className="flex items-center gap-2 text-emerald-400 font-semibold text-xs mb-1">
-                      <ShieldCheck className="w-4 h-4" />
-                      Strict Isolation
-                    </div>
-                    <p className="text-xs text-slate-400">
-                      Personalized API keys ensure agents only access your personal data.
-                    </p>
-                  </div>
-
-                  <div className="bg-slate-800/80 border border-slate-700/60 rounded-xl p-3.5">
-                    <div className="flex items-center gap-2 text-blue-400 font-semibold text-xs mb-1">
-                      <Zap className="w-4 h-4" />
-                      Streamable HTTP
-                    </div>
-                    <p className="text-xs text-slate-400">
-                      Modern, high-performance remote protocol with zero local setup.
-                    </p>
-                  </div>
-
-                  <div className="bg-slate-800/80 border border-slate-700/60 rounded-xl p-3.5">
-                    <div className="flex items-center gap-2 text-purple-400 font-semibold text-xs mb-1">
-                      <Terminal className="w-4 h-4" />
-                      Full Tool Suite
-                    </div>
-                    <p className="text-xs text-slate-400">
-                      15+ built-in financial tools for queries, insights, and mutations.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Call to action */}
-                <div className="pt-4 flex flex-wrap items-center gap-4">
-                  {session ? (
-                    <Link
-                      href="/profile"
-                      className="inline-flex items-center gap-2 px-6 py-3.5 brand-gradient text-white rounded-full font-semibold text-sm shadow-lg shadow-blue-600/30 hover:shadow-xl hover:-translate-y-0.5 transition-all"
-                    >
-                      <Key className="w-4 h-4" />
-                      Generate Your MCP Key in Profile
-                    </Link>
-                  ) : (
-                    <Link
-                      href="/signin"
-                      className="inline-flex items-center gap-2 px-6 py-3.5 brand-gradient text-white rounded-full font-semibold text-sm shadow-lg shadow-blue-600/30 hover:shadow-xl hover:-translate-y-0.5 transition-all"
-                    >
-                      <Sparkles className="w-4 h-4" />
-                      Sign In to Get Started
-                    </Link>
-                  )}
-                </div>
-              </div>
-
-              {/* Right Column: Code & Interactive Mock */}
-              <div className="lg:col-span-5">
-                <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded-full bg-red-500/80" />
-                      <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
-                      <div className="w-3 h-3 rounded-full bg-green-500/80" />
-                      <span className="text-xs font-mono text-slate-400 ml-2">
-                        claude_desktop_config.json
-                      </span>
-                    </div>
-                    <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-blue-900/60 text-blue-300 border border-blue-800">
-                      HTTP Stream
-                    </span>
-                  </div>
-
-                  <pre className="text-[11px] sm:text-xs font-mono text-slate-300 overflow-x-auto leading-relaxed">
-{`{
-  "mcpServers": {
-    "moneymate": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@modelcontextprotocol/inspector",
-        "--transport",
-        "http",
-        "--server-url",
-        "https://moneymate.bimd.top/api/mcp",
-        "--header",
-        "Authorization: Bearer mcp_sec_..."
-      ]
-    }
-  }
-}`}
-                  </pre>
-
-                  {/* AI Agent sample dialog */}
-                  <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5 space-y-2">
-                    <div className="flex items-center gap-2 text-xs text-blue-400 font-medium">
-                      <Bot className="w-3.5 h-3.5" />
-                      <span>Claude Desktop / AI Agent:</span>
-                    </div>
-                    <p className="text-xs text-slate-300 italic">
-                      &ldquo;You spent Rp 1.450.000 on Groceries this month (72% of budget). Would you like me to allocate Rp 500.000 to your Emergency Fund goal?&rdquo;
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════ HOW IT WORKS ═══════ */}
-      <section id="how-it-works" className="px-5 py-16 sm:py-24 bg-slate-50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-14">
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mb-3">
-              Get started in{" "}
-              <span className="brand-gradient-text">three easy steps</span>
-            </h2>
-            <p className="text-slate-500 max-w-2xl mx-auto">
-              From sign-up to financial clarity in under a minute.
+      <section className="mesh-gradient relative isolate overflow-hidden px-5 pb-16 pt-12 sm:pb-24 sm:pt-20">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-12 h-80 w-80 rounded-full bg-mint/30 blur-3xl" />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16">
+          <div className="max-w-2xl">
+            <h1 className="font-display text-4xl font-bold leading-[1.06] tracking-[-0.035em] text-foreground sm:text-5xl lg:text-[4.25rem]">
+              See where your money goes. Decide where it goes next.
+            </h1>
+            <p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
+              MoneyMate brings your accounts, transactions, budgets, and goals into one personal finance workspace—with clear tools for the everyday decisions.
             </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              {
-                step: "01",
-                icon: CircleDollarSign,
-                title: "Create Your Accounts",
-                description:
-                  "Add your bank accounts, e-wallets, and cash stashes. Set the currency and opening balance for each.",
-              },
-              {
-                step: "02",
-                icon: ClipboardList,
-                title: "Track Transactions",
-                description:
-                  "Log income, expenses, and transfers — or snap a receipt and let AI do the heavy lifting.",
-              },
-              {
-                step: "03",
-                icon: Sparkles,
-                title: "Watch Your Wealth Grow",
-                description:
-                  "Set savings goals, review spending charts, and gain insights that help you save more every month.",
-              },
-            ].map((item) => (
-              <div
-                key={item.step}
-                className="relative text-center p-8 rounded-2xl bg-white border border-slate-100 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300"
-              >
-                <span className="absolute top-4 right-5 text-5xl font-black text-slate-100 select-none">
-                  {item.step}
-                </span>
-                <div className="w-14 h-14 brand-gradient rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-sm">
-                  <item.icon className="w-7 h-7 text-white" />
-                </div>
-                <h3 className="text-lg font-semibold text-slate-900 mb-2 tracking-tight">
-                  {item.title}
-                </h3>
-                <p className="text-sm text-slate-500 leading-relaxed">
-                  {item.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════ CTA ═══════ */}
-      <section className="px-5 pb-20">
-        <div className="max-w-3xl mx-auto brand-gradient rounded-3xl p-10 sm:p-14 text-center text-white relative overflow-hidden">
-          <div className="absolute -top-16 -right-16 w-56 h-56 bg-white/10 rounded-full blur-3xl" />
-          <div className="absolute -bottom-20 -left-20 w-64 h-64 bg-white/5 rounded-full blur-3xl" />
-
-          <div className="relative">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-3">
-              Ready to master your money?
-            </h2>
-            <p className="text-white/70 mb-8 max-w-md mx-auto">
-              Join thousands who&apos;ve taken control of their finances with
-              MoneyMate.
-            </p>
-            {!session && (
-              <Link
-                href="/signin"
-                className="inline-flex items-center gap-2 px-8 py-4 bg-white text-blue-700 rounded-full font-semibold text-lg shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all"
-              >
-                Start Your Journey
-                <TrendingUp className="w-5 h-5" />
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-sm font-bold text-white shadow-soft transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lift" href={startHref}>
+                {session ? "Go to your dashboard" : "Get started with Google"}
+                <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
-            )}
+              <Link className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border bg-surface/80 px-6 text-sm font-semibold text-foreground transition-colors hover:bg-surface" href="#features">
+                Explore the features <ChevronRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            </div>
+            <p className="mt-5 max-w-lg text-xs leading-5 text-muted-foreground">
+              Transactions are entered by you or imported from files. MoneyMate does not connect to live bank feeds.
+            </p>
+          </div>
+
+          <div className="relative mx-auto w-full max-w-xl lg:ml-auto">
+            <div aria-hidden="true" className="absolute -inset-5 rounded-4xl bg-lavender/25 blur-2xl" />
+            <div className="animate-float relative rounded-3xl border border-border bg-surface p-4 shadow-lift sm:p-6">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+                <div className="flex items-center gap-3">
+                  <Image alt="" className="h-9 w-9 rounded-xl" height={36} src="/moneymate-logo.png" width={36} />
+                  <div>
+                    <p className="text-sm font-bold text-foreground">Your money overview</p>
+                    <p className="text-xs text-muted-foreground">A look inside MoneyMate</p>
+                  </div>
+                </div>
+                <span className="rounded-lg bg-accent/45 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-foreground">Illustrative · sample data</span>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl bg-surface-2 p-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground"><ArrowUpRight aria-hidden="true" className="h-4 w-4 text-income" />Money in</div>
+                  <p className="mt-2 font-display text-xl font-bold tabular-nums text-foreground">Rp 8.200.000</p>
+                </div>
+                <div className="rounded-xl bg-surface-2 p-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground"><ArrowDownLeft aria-hidden="true" className="h-4 w-4 text-expense" />Money out</div>
+                  <p className="mt-2 font-display text-xl font-bold tabular-nums text-foreground">Rp 3.150.000</p>
+                </div>
+              </div>
+
+              <div className="mt-4 rounded-xl border border-border p-4">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h2 className="text-sm font-bold text-foreground">Recent activity</h2>
+                  <span className="text-[10px] font-medium text-muted-foreground">Sample entries</span>
+                </div>
+                <div className="space-y-3">
+                  {[
+                    { icon: ArrowUpRight, label: "Salary", detail: "Income · Main pocket", amount: "+ Rp 8.200.000", positive: true },
+                    { icon: ArrowDownLeft, label: "Groceries", detail: "Food · Everyday pocket", amount: "− Rp 450.000", positive: false },
+                    { icon: ArrowUpRight, label: "Freelance", detail: "Income · Main pocket", amount: "+ Rp 1.500.000", positive: true },
+                  ].map((entry) => (
+                    <div className="flex items-center justify-between gap-3" key={entry.label}>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${entry.positive ? "bg-mint/55 text-income" : "bg-coral/15 text-expense"}`}><entry.icon aria-hidden="true" className="h-4 w-4" /></span>
+                        <div className="min-w-0"><p className="truncate text-xs font-semibold text-foreground">{entry.label}</p><p className="truncate text-[10px] text-muted-foreground">{entry.detail}</p></div>
+                      </div>
+                      <span className={`shrink-0 text-xs font-bold tabular-nums ${entry.positive ? "text-income" : "text-foreground"}`}>{entry.amount}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground"><Check aria-hidden="true" className="h-4 w-4 text-brand" />Budgets, goals, and daily spending views live alongside your activity.</div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ═══════ FOOTER ═══════ */}
-      <footer className="border-t border-slate-100 py-8 px-5">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-slate-400">© 2026 MoneyMate. All rights reserved.</span>
+      <section aria-labelledby="features-title" className="px-5 py-16 sm:py-24" id="features">
+        <div className="mx-auto max-w-7xl">
+          <div className="max-w-2xl">
+            <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl" id="features-title">The everyday money tools are already here.</h2>
+            <p className="mt-4 text-base leading-7 text-muted-foreground">From recording a quick purchase to reviewing a month, these are the features you can use inside MoneyMate today.</p>
           </div>
-          <p className="text-sm text-slate-400">
-            Built with ❤️ for your financial wellness
-          </p>
+
+          <div className="mt-10 grid gap-6 lg:grid-cols-12">
+            <article className="relative overflow-hidden rounded-2xl bg-[#1b2d4a] p-6 text-white sm:p-8 lg:col-span-5">
+              <div aria-hidden="true" className="absolute -bottom-16 -right-10 h-56 w-56 rounded-full bg-brand-2/25 blur-2xl" />
+              <div className="relative">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10"><Wallet aria-hidden="true" className="h-5 w-5" /></div>
+                <h3 className="mt-6 font-display text-2xl font-bold leading-tight">Keep the full picture in one place.</h3>
+                <p className="mt-3 max-w-md text-sm leading-6 text-white/75">Separate pockets help you organize account balances; one transaction history connects the activity across them.</p>
+                <ul className="mt-6 space-y-3 border-t border-white/15 pt-5 text-sm">
+                  <li className="flex gap-3"><Check aria-hidden="true" className="h-4 w-4 shrink-0 text-mint" /> Bank, cash, e-wallet, investment, credit-card, and other pockets</li>
+                  <li className="flex gap-3"><Check aria-hidden="true" className="h-4 w-4 shrink-0 text-mint" /> Income, expenses, transfers, categories, notes, and tags</li>
+                  <li className="flex gap-3"><Check aria-hidden="true" className="h-4 w-4 shrink-0 text-mint" /> Search, filters, sorting, bulk actions, and CSV export</li>
+                </ul>
+              </div>
+            </article>
+
+            <div className="surface-card divide-y divide-border p-5 sm:p-7 lg:col-span-7">
+              <h3 className="font-display text-xl font-bold text-foreground">Make the history easier to read.</h3>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Add money manually, then filter the record to find what you need. Transaction search covers descriptions; filters include date range, type, pocket, and category.</p>
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div className="rounded-xl bg-surface-2 p-4">
+                  <div className="flex items-center gap-2 text-sm font-bold text-foreground"><Search aria-hidden="true" className="h-4 w-4 text-brand" />Find an entry</div>
+                  <p className="mt-2 text-xs leading-5 text-muted-foreground">Search and sort the transaction list, then edit a record or select several to update categories or delete.</p>
+                </div>
+                <div className="rounded-xl bg-surface-2 p-4">
+                  <div className="flex items-center gap-2 text-sm font-bold text-foreground"><FileSpreadsheet aria-hidden="true" className="h-4 w-4 text-brand" />Take your data with you</div>
+                  <p className="mt-2 text-xs leading-5 text-muted-foreground">Export your recorded transactions as CSV from your profile.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-6 lg:grid-cols-12">
+            <article className="surface-card p-6 sm:p-7 lg:col-span-7">
+              <div className="grid gap-6 sm:grid-cols-[0.8fr_1.2fr] sm:items-start">
+                <div>
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/45 text-foreground"><TrendingUp aria-hidden="true" className="h-5 w-5" /></div>
+                  <h3 className="mt-5 font-display text-xl font-bold text-foreground">A dashboard you can shape.</h3>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">See balances, net-worth history, recent activity, spending trends, categories, budgets, and upcoming scheduled items. Rearrange or hide dashboard groups and keep your layout.</p>
+                </div>
+                <ul className="space-y-3 sm:border-l sm:border-border sm:pl-6">
+                  {OVERVIEW_FEATURES.map(({ icon: Icon, title, description }) => (
+                    <li className="flex gap-3" key={title}>
+                      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-brand"><Icon aria-hidden="true" className="h-4 w-4" /></span>
+                      <div><p className="text-sm font-bold text-foreground">{title}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p></div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+
+            <article className="rounded-2xl border border-border bg-surface-2/70 p-6 sm:p-7 lg:col-span-5">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-lavender/50 text-foreground"><Target aria-hidden="true" className="h-5 w-5" /></div>
+              <h3 className="mt-5 font-display text-xl font-bold text-foreground">Give the next month some shape.</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">Set budgets and goals, then keep recurring income and bills visible alongside the rest of your money activity.</p>
+              <ul className="mt-5 space-y-4">
+                {PLANNING_FEATURES.map(({ icon: Icon, title, description }) => (
+                  <li className="flex gap-3 border-t border-border pt-4" key={title}>
+                    <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                    <div><p className="text-sm font-bold text-foreground">{title}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p></div>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="ai-tools-title" className="border-y border-border bg-surface-2/60 px-5 py-16 sm:py-24" id="ai-tools">
+        <div className="mx-auto max-w-7xl">
+          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
+            <div>
+              <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl" id="ai-tools-title">Optional AI, for the steps it can help with.</h2>
+              <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground">AI tools are optional and need a Google AI key to be configured. You review imported details before they become transactions.</p>
+            </div>
+            <p className="max-w-2xl text-sm leading-6 text-muted-foreground">When Google AI is enabled for Insights, relevant transaction descriptions and spending summaries may be sent to Google to produce a recap or answer. The local recap remains available without that connection.</p>
+          </div>
+
+          <div className="mt-9 grid gap-5 md:grid-cols-2">
+            <article className="surface-card p-6 sm:p-7">
+              <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-mint/60 text-income"><ScanLine aria-hidden="true" className="h-5 w-5" /></span><h3 className="font-display text-xl font-bold text-foreground">Scan a receipt image</h3></div>
+              <p className="mt-4 text-sm leading-6 text-muted-foreground">The scanner can suggest merchant, amount, date, and category from an image, then prefill the transaction form for you to check and save.</p>
+              <p className="mt-4 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">Requires a configured Google AI key. Receipt images are processed for scanning and aren’t stored as attachments.</p>
+            </article>
+            <article className="surface-card p-6 sm:p-7">
+              <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-lavender/50 text-foreground"><FileText aria-hidden="true" className="h-5 w-5" /></span><h3 className="font-display text-xl font-bold text-foreground">Import a statement</h3></div>
+              <p className="mt-4 text-sm leading-6 text-muted-foreground">Analyze a PDF or a set of statement images, review the extracted rows and account choices, deselect anything you don’t want, and check duplicates before importing.</p>
+              <p className="mt-4 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">Requires a configured Google AI key. File size and image-count limits apply.</p>
+            </article>
+          </div>
+
+          <div className="mt-5 grid gap-5 md:grid-cols-[1.15fr_0.85fr]">
+            <article className="rounded-2xl bg-[#1b2d4a] p-6 text-white sm:p-7">
+              <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10"><MessageCircle aria-hidden="true" className="h-5 w-5 text-mint" /></span><h3 className="font-display text-xl font-bold">Insights and Ask MoneyMate</h3></div>
+              <p className="mt-4 max-w-2xl text-sm leading-6 text-white/80">Review spending by category and description, compare this month with last month, and get a local recap based on recorded totals. With Google AI configured, you can refresh an AI recap and ask questions about the data supplied to it.</p>
+              <p className="mt-4 text-xs leading-5 text-white/65">AI can make mistakes; the feature is a reflection tool, not financial advice. The AI connection is optional.</p>
+            </article>
+            <article className="surface-card p-6 sm:p-7">
+              <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-accent/45"><KeyRound aria-hidden="true" className="h-5 w-5" /></span><h3 className="font-display text-xl font-bold text-foreground">MCP tools for your setup</h3></div>
+              <p className="mt-4 text-sm leading-6 text-muted-foreground">Create a personal API key in Profile and connect an MCP-compatible client to the MoneyMate tools for your own account. You choose whether to set up an external connection.</p>
+              <Link className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-brand underline-offset-4 hover:underline" href={startHref}>See API key settings <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="personal-title" className="px-5 py-16 sm:py-24">
+        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.85fr_1.15fr]">
+          <div className="max-w-lg">
+            <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl" id="personal-title">A routine that fits the way you work.</h2>
+            <p className="mt-4 text-sm leading-6 text-muted-foreground">Beyond the ledger, MoneyMate includes a few ways to make the workspace easier to return to and manage.</p>
+            <div className="mt-7 flex items-center gap-4 rounded-2xl bg-accent/30 p-4">
+              <CatMascot size={68} mood="happy" />
+              <div><p className="font-display font-bold text-foreground">Meet Mochi</p><p className="mt-1 text-xs leading-5 text-muted-foreground">A friendly companion in the product—not a financial adviser.</p></div>
+            </div>
+          </div>
+          <div className="divide-y divide-border border-y border-border">
+            {PERSONAL_FEATURES.map(({ icon: Icon, title, description }) => (
+              <article className="flex gap-4 py-5" key={title}>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-brand"><Icon aria-hidden="true" className="h-5 w-5" /></span>
+                <div><h3 className="font-semibold text-foreground">{title}</h3><p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p></div>
+              </article>
+            ))}
+            <article className="flex gap-4 py-5">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-brand"><LockKeyhole aria-hidden="true" className="h-5 w-5" /></span>
+              <div><h3 className="font-semibold text-foreground">Google sign-in and an optional PIN lock</h3><p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">Sign in with Google. You can also enable a six-digit convenience lock that engages after inactivity on the device; it is not a replacement for account security.</p></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section className="px-5 pb-16 sm:pb-24">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 rounded-2xl bg-brand p-7 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10">
+          <div className="max-w-2xl">
+            <h2 className="font-display text-2xl font-bold leading-tight sm:text-3xl">Start with one pocket. Build the picture as you go.</h2>
+            <p className="mt-3 text-sm leading-6 text-white/80">Set up your first account, choose categories, and begin recording the money moments you want to understand.</p>
+          </div>
+          <Link className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-brand transition-transform hover:-translate-y-0.5" href={startHref}>
+            {session ? "Open MoneyMate" : "Continue with Google"}<ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
+        </div>
+      </section>
+
+      <footer className="border-t border-border px-5 py-7">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <Link aria-label="MoneyMate home" className="inline-flex items-center gap-2 font-semibold text-foreground" href="/">
+            <Image alt="" className="h-7 w-7 rounded-lg" height={28} src="/moneymate-logo.png" width={28} />MoneyMate
+          </Link>
+          <p>Open-source personal finance tracking. No live bank-feed connection; add or import the transactions you choose.</p>
         </div>
       </footer>
-    </div>
+    </main>
   );
 }

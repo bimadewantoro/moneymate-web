@@ -38,6 +38,8 @@ export async function createAccountAction(
   const initialBalance =
     parseFloat(formData.get("initialBalance") as string) || 0;
   const currency = (formData.get("currency") as string) || "IDR";
+  const color = String(formData.get("color") || "#f4b942");
+  if (!/^#[0-9a-fA-F]{6}$/.test(color)) return err("Choose a valid account color");
 
   if (!name || !type) {
     return err("Name and type are required");
@@ -49,6 +51,7 @@ export async function createAccountAction(
       type,
       initialBalance: Math.round(initialBalance * 100),
       currency,
+      color,
     });
 
     revalidatePath("/pockets");
@@ -67,11 +70,16 @@ export async function updateAccountAction(
     initialBalance: number;
     currency: string;
     isActive: boolean;
+    color: string | null;
   }>
 ): Promise<Result<FinanceAccount>> {
   const session = await auth();
   if (!session?.user?.id) {
     return err("Unauthorized");
+  }
+
+  if (data.color !== undefined && data.color !== null && !/^#[0-9a-fA-F]{6}$/.test(data.color)) {
+    return err("Choose a valid account color");
   }
 
   try {
@@ -91,6 +99,7 @@ export async function updateAccountAction(
     }
 
     revalidatePath("/pockets");
+    revalidatePath("/dashboard");
     return ok(account);
   } catch (error) {
     console.error("Failed to update account:", error);
