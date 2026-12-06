@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { createTransactionAction } from "@/features/transactions/actions";
 import { ScanReceiptButton } from "@/components/common/ScanReceiptButton";
@@ -124,11 +125,11 @@ export function TransactionForm({
         setIsOpen(false);
         // Reset form would happen on re-render
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error("Error creating transaction:", error);
-      alert("Failed to create transaction");
+      toast.error("Could not save this transaction. Please try again.");
     } finally {
       setIsSubmitting(false);
     }

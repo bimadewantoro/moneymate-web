@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { X, Trash2 } from "lucide-react";
 import { updateCategoryAction, deleteCategoryAction } from "@/features/settings/actions";
 
@@ -41,6 +42,7 @@ export function EditCategoryModal({
 }: EditCategoryModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [formData, setFormData] = useState({
     name: category.name,
     type: category.type,
@@ -83,32 +85,28 @@ export function EditCategoryModal({
       if (result.success) {
         onClose();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error("Error updating category:", error);
-      alert("Failed to update category");
+      toast.error("Could not save this category. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this category? This action cannot be undone.")) {
-      return;
-    }
-
     setIsDeleting(true);
     try {
       const result = await deleteCategoryAction(category.id);
       if (result.success) {
         onClose();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error("Error deleting category:", error);
-      alert("Failed to delete category");
+      toast.error("Could not delete this category. Please try again.");
     } finally {
       setIsDeleting(false);
     }
@@ -126,10 +124,10 @@ export function EditCategoryModal({
 
       {/* Modal */}
       <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative w-full max-w-md bg-white rounded-2xl shadow-xl">
+        <div role="dialog" aria-modal="true" aria-labelledby="edit-category-title" className="relative w-full max-w-md bg-white rounded-2xl shadow-xl">
           {/* Header */}
           <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 id="edit-category-title" className="text-lg font-semibold text-slate-900">
               Edit Category
             </h2>
             <button
@@ -290,7 +288,7 @@ export function EditCategoryModal({
             <div className="flex justify-between items-center pt-4 border-t border-slate-100">
               <button
                 type="button"
-                onClick={handleDelete}
+                onClick={() => setConfirmDelete(true)}
                 disabled={isDeleting}
                 className="inline-flex items-center gap-2 px-4 py-2.5 min-h-11 text-red-600 hover:bg-red-50 rounded-lg transition-colors text-sm font-medium disabled:opacity-50"
               >
@@ -317,6 +315,18 @@ export function EditCategoryModal({
           </form>
         </div>
       </div>
+      {confirmDelete && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 p-4">
+          <section role="alertdialog" aria-modal="true" aria-labelledby="delete-category-title" className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+            <h3 id="delete-category-title" className="text-lg font-semibold text-slate-900">Delete {category.name}?</h3>
+            <p className="mt-2 text-sm text-slate-600">Transactions using this category will keep their history, but the category label will be removed.</p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button type="button" onClick={() => setConfirmDelete(false)} className="min-h-11 rounded-lg border border-slate-200 px-4 text-sm font-medium">Keep category</button>
+              <button type="button" onClick={handleDelete} disabled={isDeleting} className="min-h-11 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white disabled:opacity-60">{isDeleting ? "Deleting…" : "Delete category"}</button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

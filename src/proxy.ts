@@ -4,15 +4,7 @@ export default auth((req) => {
   const isAuthenticated = !!req.auth;
   const { pathname } = req.nextUrl;
 
-  // Protected routes: dashboard pages (under route group, URL starts with /)
-  // We protect: /transactions, /pockets, /profile, /onboarding, and the dashboard root /
-  // But NOT: /signin, /api, /_next, static assets
-  const publicPaths = ["/signin", "/api", "/_next", "/favicon.ico"];
-  const isPublicPath = publicPaths.some((p) => pathname.startsWith(p));
-
-  // The marketing page is at / via (marketing) route group
-  // The dashboard is also at / via (dashboard) route group
-  // We need to protect dashboard-only routes
+  // Protect authenticated dashboard routes while allowing marketing and sign-in pages through.
   const dashboardPaths = [
     "/dashboard",
     "/transactions",

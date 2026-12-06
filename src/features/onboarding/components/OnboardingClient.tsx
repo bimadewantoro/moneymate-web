@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { OnboardingWizard, OnboardingData } from "@/features/onboarding/components";
 import { completeOnboardingAction } from "@/features/onboarding/actions";
 import { useSecurity } from "@/features/security/contexts/SecurityContext";
+import { celebrate } from "@/lib/celebrate";
 
 interface OnboardingClientProps {
   defaultCategories: Array<{
@@ -41,6 +42,7 @@ export function OnboardingClient({
       enablePin(data.pin);
     }
 
+    celebrate();
     // Redirect to dashboard
     router.push("/dashboard");
     router.refresh();

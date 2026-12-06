@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { Pencil, Plus } from "lucide-react";
 import {
   createAccountAction,
@@ -15,6 +16,7 @@ interface Account {
   currentBalance: number;
   currency: string;
   icon: string | null;
+  color: string | null;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -58,11 +60,11 @@ export function AccountsSection({ accounts }: AccountsSectionProps) {
       if (result.success) {
         setIsAddingAccount(false);
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error("Error creating account:", error);
-      alert("Failed to create account");
+      toast.error("Could not create that pocket. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -123,6 +125,10 @@ export function AccountsSection({ accounts }: AccountsSectionProps) {
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-blue-600 bg-white text-slate-900"
                 />
               </div>
+              <div>
+                <label htmlFor="new-account-color" className="mb-1 block text-sm font-medium text-slate-700">Card color</label>
+                <input id="new-account-color" type="color" name="color" defaultValue="#f4b942" className="h-10 w-full cursor-pointer rounded-lg border border-slate-200 bg-white p-1" />
+              </div>
               <input type="hidden" name="currency" value="IDR" />
             </div>
             <div className="flex gap-2 justify-end">
@@ -153,13 +159,14 @@ export function AccountsSection({ accounts }: AccountsSectionProps) {
             return (
               <div
                 key={account.id}
-                className={`bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md transition-shadow p-4 flex flex-col gap-3 ${
+                className={`flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md ${
                   !account.isActive ? "opacity-50" : ""
                 }`}
+                style={{ borderTopWidth: 4, borderTopColor: account.color || "#f4b942" }}
               >
                 {/* Card header */}
                 <div className="flex items-center justify-between">
-                  <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-xl">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full text-xl" style={{ backgroundColor: `${account.color || "#f4b942"}22` }}>
                     {meta.icon}
                   </div>
                   <button

@@ -4,6 +4,8 @@ import { getUserAccountsWithBalances } from "@/server/db/queries/accounts";
 import { getUserCategories } from "@/server/db/queries/categories";
 import { AccountsSection } from "@/features/settings/components/AccountsSection";
 import { CategoriesSection } from "@/features/settings/components/CategoriesSection";
+import { CatMascot } from "@/components/mascot/CatMascot";
+import { formatCurrency } from "@/lib/format";
 
 export default async function PocketsPage() {
   const session = await auth();
@@ -17,27 +19,20 @@ export default async function PocketsPage() {
     getUserCategories(session.user.id),
   ]);
 
+  const totalBalance = accounts.reduce((total, account) => total + account.currentBalance, 0);
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* ═══ Mobile Header ═══ */}
-      <header className="md:hidden sticky top-0 z-10 bg-white/80 backdrop-blur-md border-b border-slate-200/60 px-5 py-3">
-        <h1 className="text-lg font-bold tracking-tight text-slate-900">Pockets</h1>
-        <p className="text-sm text-slate-500">Manage your accounts and categories</p>
-      </header>
-
-      {/* ═══ Desktop Header ═══ */}
-      <header className="hidden md:flex items-center justify-between px-8 py-6 border-b border-slate-100 bg-white">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Pockets
-          </h1>
-          <p className="text-slate-500 text-sm">
-            Manage your accounts and categories
-          </p>
-        </div>
-      </header>
-
-      <main className="px-4 sm:px-6 lg:px-8 py-6 space-y-6 max-w-7xl mx-auto">
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <header className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5 shadow-soft sm:flex-row sm:items-center sm:justify-between sm:p-7">
+          <div>
+            <p className="text-sm font-semibold text-brand-2">Your money, sorted your way</p>
+            <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-foreground">Pockets</h1>
+            <p className="mt-2 max-w-xl text-sm text-muted-foreground">Bring your accounts into one view and give each pocket a color that feels like you.</p>
+            <p className="mt-4 text-sm text-muted-foreground">Total across active pockets</p>
+            <p className="font-display text-2xl font-bold text-foreground">{formatCurrency(totalBalance, "IDR")}</p>
+          </div>
+          <CatMascot size={112} mood="proud" className="self-center sm:self-auto" />
+        </header>
         {/* Finance Accounts Section */}
         <AccountsSection 
           accounts={accounts.map(acc => ({
@@ -50,6 +45,5 @@ export default async function PocketsPage() {
         {/* Categories Section */}
         <CategoriesSection categories={categories} />
       </main>
-    </div>
   );
 }

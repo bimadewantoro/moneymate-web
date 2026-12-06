@@ -6,7 +6,7 @@
 
 import { db } from "@/server/db";
 import { transactions } from "@/server/db/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, inArray, desc } from "drizzle-orm";
 
 /**
  * Create a new transaction for a user
@@ -21,6 +21,7 @@ export async function createTransaction(
     fromAccountId?: string;
     toAccountId?: string;
     date?: Date;
+    notes?: string;
   }
 ) {
   const result = await db
@@ -34,6 +35,7 @@ export async function createTransaction(
       fromAccountId: data.fromAccountId,
       toAccountId: data.toAccountId,
       date: data.date || new Date(),
+      notes: data.notes,
     })
     .returning();
 
@@ -55,6 +57,7 @@ export async function createTransactionsBulk(
     toAccountId?: string;
     date: Date;
     externalRef?: string;
+    notes?: string;
   }>
 ) {
   if (rows.length === 0) return 0;
@@ -72,6 +75,7 @@ export async function createTransactionsBulk(
       toAccountId: row.toAccountId,
       date: row.date,
       externalRef: row.externalRef,
+      notes: row.notes,
     }));
     statements.push(db.insert(transactions).values(chunk));
   }
@@ -89,11 +93,12 @@ export async function updateTransaction(
   data: Partial<{
     amount: number;
     description: string;
-    categoryId: string;
+    categoryId: string | null;
     type: "income" | "expense" | "transfer";
-    fromAccountId: string;
-    toAccountId: string;
+    fromAccountId: string | null;
+    toAccountId: string | null;
     date: Date;
+    notes: string;
   }>
 ) {
   const result = await db
@@ -116,6 +121,29 @@ export async function updateTransaction(
 /**
  * Delete a transaction (with user validation)
  */
+export async function deleteTransactionsBulk(transactionIds: string[], userId: string) {
+  if (!transactionIds.length) return [];
+  return db.delete(transactions)
+    .where(and(eq(transactions.userId, userId), inArray(transactions.id, transactionIds)))
+    .returning({ id: transactions.id });
+}
+
+export async function bulkUpdateTransactionCategory(transactionIds: string[], userId: string, categoryId: string | null, categoryType: "income" | "expense") {
+  if (!transactionIds.length) return [];
+  return db.update(transactions)
+    .set({ categoryId, updatedAt: new Date() })
+    .where(and(eq(transactions.userId, userId), inArray(transactions.id, transactionIds), eq(transactions.type, categoryType)))
+    .returning({ id: transactions.id });
+}
+
+export async function getTransactionHints(userId: string) {
+  return db.select({ description: transactions.description, categoryId: transactions.categoryId, type: transactions.type, fromAccountId: transactions.fromAccountId, toAccountId: transactions.toAccountId })
+    .from(transactions)
+    .where(eq(transactions.userId, userId))
+    .orderBy(desc(transactions.date))
+    .limit(100);
+}
+
 export async function deleteTransaction(
   transactionId: string,
   userId: string

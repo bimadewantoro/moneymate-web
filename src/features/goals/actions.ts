@@ -4,6 +4,9 @@ import { auth } from "@/auth";
 import { createGoal } from "@/server/db/mutations/goals";
 import { addMoneyToGoal } from "@/server/db/mutations/goals";
 import { deleteGoal } from "@/server/db/mutations/goals";
+import { getGoalById } from "@/server/db/queries/goals";
+import { awardGoalXp, evaluateAchievements } from "@/server/db/mutations/stats";
+import { XP_REWARDS } from "@/lib/achievements";
 import { revalidatePath } from "next/cache";
 import { type Result, ok, okVoid, err } from "@/types";
 import type { Goal } from "@/server/db/schema";
@@ -45,7 +48,15 @@ export async function createGoalAction(
       icon: icon || undefined,
     });
 
+    try {
+      await awardGoalXp(session.user.id, XP_REWARDS.goalCreated);
+      await evaluateAchievements(session.user.id);
+    } catch (rewardError) {
+      console.error("Goal saved, but rewards could not be updated:", rewardError);
+    }
+
     revalidatePath("/dashboard");
+    revalidatePath("/goals");
     return ok(goal);
   } catch (error) {
     console.error("Failed to create goal:", error);
@@ -69,6 +80,7 @@ export async function addMoneyToGoalAction(
   }
 
   try {
+    const previousGoal = await getGoalById(goalId, session.user.id);
     const goal = await addMoneyToGoal(
       goalId,
       session.user.id,
@@ -79,7 +91,18 @@ export async function addMoneyToGoalAction(
       return err("Goal not found");
     }
 
+    if (previousGoal && previousGoal.currentAmount < previousGoal.targetAmount && goal.currentAmount >= goal.targetAmount) {
+      try {
+        await awardGoalXp(session.user.id, XP_REWARDS.goalCompleted);
+        await evaluateAchievements(session.user.id);
+      } catch (rewardError) {
+        console.error("Goal updated, but completion rewards could not be updated:", rewardError);
+      }
+    }
+
     revalidatePath("/dashboard");
+    revalidatePath("/goals");
+    revalidatePath("/profile");
     return ok(goal);
   } catch (error) {
     console.error("Failed to add money to goal:", error);
@@ -103,6 +126,7 @@ export async function deleteGoalAction(
     }
 
     revalidatePath("/dashboard");
+    revalidatePath("/goals");
     return okVoid();
   } catch (error) {
     console.error("Failed to delete goal:", error);

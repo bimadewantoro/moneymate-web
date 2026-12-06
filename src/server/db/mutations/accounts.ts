@@ -19,6 +19,7 @@ export async function createFinanceAccount(
     initialBalance?: number;
     currency?: string;
     icon?: string;
+    color?: string;
   }
 ) {
   const result = await db
@@ -30,6 +31,7 @@ export async function createFinanceAccount(
       initialBalance: data.initialBalance || 0,
       currency: data.currency || "IDR",
       icon: data.icon,
+      color: data.color,
     })
     .returning();
 
@@ -48,6 +50,7 @@ export async function updateFinanceAccount(
     initialBalance: number;
     currency: string;
     icon: string;
+    color: string | null;
     isActive: boolean;
   }>
 ) {

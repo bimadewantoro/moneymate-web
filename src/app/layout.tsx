@@ -1,12 +1,19 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
+  display: "swap",
+});
+
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
+  subsets: ["latin"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
@@ -15,8 +22,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MoneyMate",
-  description: "Your personal finance dashboard",
+  title: {
+    default: "MoneyMate — Master your money, mate",
+    template: "%s · MoneyMate",
+  },
+  description: "Track your money, build better habits, and keep your goals in sight.",
+
   manifest: "/site.webmanifest",
   icons: {
     icon: "/moneymate-logo.png",
@@ -25,21 +36,26 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#faf7f1",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        suppressHydrationWarning
+        className={`${bricolage.variable} ${jakarta.variable} ${geistMono.variable} antialiased`}
       >
         <NextTopLoader
-          color="#3b82f6"
-          height={3}
+          color="#244fbd"
+          height={2}
           showSpinner={false}
-          shadow="0 0 10px #3b82f6,0 0 5px #3b82f6"
+          shadow="none"
         />
         <Providers>{children}</Providers>
       </body>

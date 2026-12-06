@@ -406,3 +406,44 @@ export async function getWatchlistCategories(
   const allBudgetStatus = await getBudgetStatus(userId);
   return allBudgetStatus.filter((b) => b.percentage >= 80);
 }
+
+export async function getRecentExpenseAverage(userId: string, days = 30) {
+  const since = new Date(Date.now() - Math.max(1, days) * 24 * 60 * 60 * 1000);
+  const all = await getUserTransactions(userId);
+  const total = all
+    .filter((transaction) => transaction.type === "expense" && new Date(transaction.date) >= since)
+    .reduce((sum, transaction) => sum + transaction.amount, 0);
+  return { total, perDay: Math.round(total / Math.max(1, days)) };
+}
+
+export async function getSpendingCalendar(userId: string, month = new Date()) {
+  const year = month.getFullYear();
+  const monthIndex = month.getMonth();
+  const now = new Date();
+  const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const monthKey = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const monthStart = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+  const all = await getUserTransactions(userId);
+  const totals = new Map<number, number>();
+  for (const transaction of all) {
+    if (transaction.type !== "expense") continue;
+    const dayKey = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(transaction.date));
+    if (!dayKey.startsWith(monthStart)) continue;
+    const day = Number(dayKey.slice(-2));
+    totals.set(day, (totals.get(day) ?? 0) + transaction.amount);
+  }
+  return {
+    month: new Date(year, monthIndex, 1),
+    monthKey,
+    currentMonthKey,
+    daysInMonth,
+    firstWeekday: new Date(year, monthIndex, 1).getDay(),
+    days: Array.from(totals, ([day, total]) => ({ day, total })),
+  };
+}

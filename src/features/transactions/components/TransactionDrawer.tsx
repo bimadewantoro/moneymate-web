@@ -23,11 +23,18 @@ import {
   Sparkles,
 } from "lucide-react";
 import { createTransactionAction } from "@/features/transactions/actions";
+import { CatMascot } from "@/components/mascot/CatMascot";
+import { TagInput } from "@/components/ui/tag-input";
+import { celebrate } from "@/lib/celebrate";
+import { formatCurrency } from "@/lib/format";
 import {
   scanReceipt,
   type ReceiptData,
 } from "@/features/ai/actions/scan-receipt";
-import { useTransactionDrawer } from "@/features/transactions/contexts/TransactionDrawerContext";
+import {
+  useTransactionDrawer,
+  type TransactionType,
+} from "@/features/transactions/contexts/TransactionDrawerContext";
 
 /* ─── Types ─────────────────────────────── */
 
@@ -95,7 +102,7 @@ const TYPE_CONFIG = {
   },
 } as const;
 
-type TransactionType = keyof typeof TYPE_CONFIG;
+
 
 /* ═══════════════════════════════════════════
    Main Component
@@ -106,12 +113,14 @@ export function TransactionDrawer({
   incomeCategories,
   expenseCategories,
 }: TransactionDrawerProps) {
-  const { open, setOpen } = useTransactionDrawer();
+  const { open, setOpen, requestedType } = useTransactionDrawer();
   const isDesktop = useMediaQuery("(min-width: 768px)");
 
   const [activeType, setActiveType] = useState<TransactionType>("expense");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [successDetails, setSuccessDetails] = useState<{ amount: number; description: string; streak: number } | null>(null);
+  const successTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [isScanning, setIsScanning] = useState(false);
   const [showScanOptions, setShowScanOptions] = useState(false);
@@ -134,11 +143,13 @@ export function TransactionDrawer({
   useEffect(() => {
     if (open) {
       setShowSuccess(false);
+      setSuccessDetails(null);
+      if (successTimeoutRef.current) clearTimeout(successTimeoutRef.current);
       setSelectedCategory("");
-      setActiveType("expense");
+      setActiveType(requestedType);
       formRef.current?.reset();
     }
-  }, [open]);
+  }, [open, requestedType]);
 
   const handleFocusWithin = useCallback((e: FocusEvent) => {
     const target = e.target as HTMLElement;
@@ -284,11 +295,22 @@ export function TransactionDrawer({
 
       const result = await createTransactionAction(formData);
       if (result.success) {
+        const { transaction, gamification, warnings } = result.data;
+        setSuccessDetails({
+          amount: transaction.amount,
+          description: transaction.description || "Transaction",
+          streak: gamification?.currentStreak ?? 0,
+        });
         setShowSuccess(true);
-        setTimeout(() => {
+        void celebrate("light");
+        if (gamification?.unlocked.length) {
+          gamification.unlocked.forEach((achievement) => setToast({ type: "success", message: `Achievement unlocked: ${achievement.name}` }));
+        }
+        if (warnings.length) setToast({ type: "error", message: warnings[0] });
+        successTimeoutRef.current = setTimeout(() => {
           setShowSuccess(false);
           setOpen(false);
-        }, 1400);
+        }, 2500);
       } else {
         setToast({ type: "error", message: result.error });
       }
@@ -305,19 +327,24 @@ export function TransactionDrawer({
     <>
       {showSuccess ? (
         /* ── Success ── */
-        <div className="flex flex-col items-center justify-center py-20 md:py-24 animate-fade-in-up">
-          <div className="relative mb-5">
-            <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center animate-scale-in">
-              <CheckCircle className="w-10 h-10 text-emerald-500" />
-            </div>
-            <div className="absolute inset-0 w-20 h-20 bg-emerald-100 rounded-full animate-ping opacity-20" />
+        <div className="flex flex-col items-center justify-center px-6 py-12 text-center animate-fade-in-up md:py-16">
+          <CatMascot animated mood="excited" size={112} />
+          <p className="mt-3 font-display text-2xl font-bold text-foreground">Logged! Future you says thanks.</p>
+          <p className="mt-2 text-sm text-muted-foreground">{successDetails?.description} · {successDetails ? formatCurrency(successDetails.amount) : ""}</p>
+          {successDetails?.streak ? <p className="mt-2 rounded-full bg-accent/40 px-3 py-1 text-xs font-semibold text-foreground">{successDetails.streak}-day streak · Mochi is proud</p> : null}
+          <div className="mt-6 flex gap-2">
+            <button className="min-h-11 rounded-full bg-brand px-5 text-sm font-bold text-white" onClick={() => {
+              if (successTimeoutRef.current) clearTimeout(successTimeoutRef.current);
+              setShowSuccess(false);
+              setSuccessDetails(null);
+              formRef.current?.reset();
+            }} type="button">Add another</button>
+            <button className="min-h-11 rounded-full bg-surface-2 px-5 text-sm font-bold text-foreground" onClick={() => {
+              if (successTimeoutRef.current) clearTimeout(successTimeoutRef.current);
+              setShowSuccess(false);
+              setOpen(false);
+            }} type="button">Done</button>
           </div>
-          <p className="text-lg font-bold text-slate-900">
-            Transaction Added!
-          </p>
-          <p className="text-sm text-slate-500 mt-1">
-            Your records are up to date
-          </p>
         </div>
       ) : (
         <div className="px-5 md:px-7 pb-6 space-y-5">
@@ -388,6 +415,7 @@ export function TransactionDrawer({
 
           {/* ═══ Form ═══ */}
           <form
+            key={`${open}-${requestedType}`}
             ref={formRef}
             onSubmit={async (e) => {
               e.preventDefault();
@@ -535,6 +563,24 @@ export function TransactionDrawer({
                     className="w-full pl-10 pr-3.5 py-2.5 bg-transparent text-sm text-slate-900 focus:outline-none rounded-xl"
                   />
                 </div>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground" htmlFor="transaction-notes">Notes</label>
+                <textarea className="min-h-20 w-full resize-y rounded-xl border border-input bg-surface px-3.5 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20" id="transaction-notes" maxLength={2000} name="notes" placeholder="Add a detail you might want later…" />
+              </div>
+              <TagInput />
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground" htmlFor="transaction-repeat">Repeat</label>
+                <select className="mt-1.5 min-h-11 w-full rounded-xl border border-input bg-surface px-3.5 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20" defaultValue="never" id="transaction-repeat" name="repeat">
+                  <option value="never">Never</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground" htmlFor="transaction-repeat-interval">Every</label>
+                <div className="mt-1.5 flex items-center gap-2"><input className="min-h-11 w-20 rounded-xl border border-input bg-surface px-3 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20" defaultValue="1" id="transaction-repeat-interval" max="365" min="1" name="repeatInterval" type="number" /><span className="text-xs text-muted-foreground">interval(s)</span></div>
               </div>
             </div>
 

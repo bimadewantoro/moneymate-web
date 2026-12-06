@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Step1Account } from "./Step1Account";
 import { Step2Categories } from "./Step2Categories";
 import { Step3PinSetup } from "./Step3PinSetup";
+import { CatMascot } from "@/components/mascot/CatMascot";
 
 export interface OnboardingData {
   account: {
@@ -31,6 +32,7 @@ export function OnboardingWizard({
 }: OnboardingWizardProps) {
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const [data, setData] = useState<OnboardingData>({
     account: null,
     selectedCategories: defaultCategories.map((c) => c.name),
@@ -51,10 +53,12 @@ export function OnboardingWizard({
     const finalData = { ...data, pin };
     setData(finalData);
     setIsSubmitting(true);
+    setErrorMessage("");
     try {
       await onComplete(finalData);
     } catch (error) {
       console.error("Onboarding error:", error);
+      setErrorMessage(error instanceof Error ? error.message : "We couldn't finish setting things up. Please try again.");
       setIsSubmitting(false);
     }
   };
@@ -68,12 +72,17 @@ export function OnboardingWizard({
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="w-full max-w-2xl">
+        <div className="mb-5 flex items-center justify-center gap-3">
+          <CatMascot size={72} mood={currentStep === 3 ? "proud" : "happy"} />
+          <p className="max-w-xs rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950">We’ll keep this simple. You can change everything later.</p>
+        </div>
         {/* Progress Indicator */}
         <div className="mb-8">
           <div className="flex items-center justify-center gap-2 mb-4">
             {[1, 2, 3].map((step) => (
               <div key={step} className="flex items-center">
                 <div
+                  aria-current={step === currentStep ? "step" : undefined}
                   className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold transition-all ${
                     step === currentStep
                       ? "brand-gradient text-white scale-110"
@@ -142,6 +151,10 @@ export function OnboardingWizard({
             />
           )}
         </div>
+
+        {errorMessage && (
+          <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center text-sm font-medium text-red-800">{errorMessage}</p>
+        )}
 
         {/* Footer */}
         <p className="text-center text-sm text-slate-500 mt-6">

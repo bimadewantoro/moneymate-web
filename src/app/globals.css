@@ -1,150 +1,486 @@
 @import "tailwindcss";
 
-/* ═══════════════════════════════════════════
-   MoneyMate Brand Design System
-   Navy Blue → Lime Green gradient identity
-   ═══════════════════════════════════════════ */
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #0f172a;
-  /* Brand gradient endpoints */
-  --brand-navy: #1d4ed8;
-  --brand-green: #22c55e;
-  /* Semantic colors */
-  --income: #16a34a;
-  --expense: #ef4444;
+  color-scheme: light;
+  --background: #faf7f1;
+  --surface: #fffefa;
+  --surface-2: #f4efe6;
+  --foreground: #1c1b2a;
+  --muted-foreground: #656273;
+  --border: #e7dfd2;
+  --input: #ded5c7;
+  --ring: #3156c8;
+  --brand: #244fbd;
+  --brand-2: #27885f;
+  --accent: #f3c84b;
+  --coral: #e9674d;
+  --mint: #a8e8ce;
+  --lavender: #c8b8f4;
+  --income: #21764d;
+  --expense: #c8473c;
+  --warning: #9b6500;
+  --danger: #b93634;
+  --shadow-soft: 0 1px 2px rgb(39 34 25 / 0.04), 0 10px 24px -18px rgb(39 34 25 / 0.24);
+  --shadow-lift: 0 3px 7px rgb(39 34 25 / 0.06), 0 18px 32px -20px rgb(39 34 25 / 0.3);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #111522;
+  --surface: #191f2d;
+  --surface-2: #222b3b;
+  --foreground: #f7f2e8;
+  --muted-foreground: #b7bdc9;
+  --border: #313b4f;
+  --input: #3a465d;
+  --ring: #91a8ff;
+  --brand: #91a8ff;
+  --brand-2: #6dd4a3;
+  --accent: #f2cf69;
+  --coral: #ff9279;
+  --mint: #4ab88c;
+  --lavender: #b6a2ee;
+  --income: #6dd4a3;
+  --expense: #ff8b7d;
+  --warning: #f1c36b;
+  --danger: #ff8b7d;
+  --shadow-soft: 0 2px 6px rgb(0 0 0 / 0.2), 0 16px 40px -22px rgb(0 0 0 / 0.55);
+  --shadow-lift: 0 5px 10px rgb(0 0 0 / 0.22), 0 24px 48px -24px rgb(0 0 0 / 0.65);
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-foreground: var(--foreground);
-  --color-brand-navy: var(--brand-navy);
-  --color-brand-green: var(--brand-green);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
+  --color-accent: var(--accent);
+  --color-coral: var(--coral);
+  --color-mint: var(--mint);
+  --color-lavender: var(--lavender);
   --color-income: var(--income);
   --color-expense: var(--expense);
-  --font-sans: var(--font-geist-sans);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
+  --radius-card: 1rem;
+  --radius-tile: 1rem;
+  --radius-pill: 999px;
+  --shadow-soft: var(--shadow-soft);
+  --shadow-lift: var(--shadow-lift);
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: var(--input) var(--background);
+  scrollbar-width: thin;
 }
 
 body {
+  min-height: 100vh;
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* ─── Brand Gradient Utilities ────────────── */
+::selection {
+  color: #171a25;
+  background: #f3d46f;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ring) 72%, transparent);
+  outline-offset: 3px;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
 .brand-gradient {
-  background: linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-green) 100%);
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
 }
 
 .brand-gradient-text {
-  background: linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-green) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--brand);
 }
 
-/* ─── Mesh Gradient for Hero ─────────────── */
-.mesh-gradient {
+.mesh-warm {
   background:
-    radial-gradient(ellipse at 20% 50%, rgba(219, 234, 254, 0.6) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 20%, rgba(220, 252, 231, 0.5) 0%, transparent 50%),
-    radial-gradient(ellipse at 50% 80%, rgba(241, 245, 249, 0.8) 0%, transparent 50%),
-    #ffffff;
+    radial-gradient(ellipse at 12% 20%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 37%),
+    radial-gradient(ellipse at 88% 14%, color-mix(in srgb, var(--mint) 30%, transparent), transparent 36%),
+    radial-gradient(ellipse at 80% 92%, color-mix(in srgb, var(--lavender) 20%, transparent), transparent 38%),
+    var(--background);
 }
 
-/* ─── Glass Card Effect ──────────────────── */
-.glass-card {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.5);
+.surface-card {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
-/* ─── Safe Areas ─────────────────────────── */
+.balance-hero {
+  background: linear-gradient(125deg, #244fbd 0%, #23694f 100%);
+}
+
+.glass {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
 
-@media screen and (max-width: 768px) {
-  input[type="text"],
-  input[type="number"],
-  input[type="date"],
+.amount-input::-webkit-outer-spin-button,
+.amount-input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+.amount-input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.mochi-blink {
+  animation: mochi-blink 5.2s infinite;
+  transform-origin: center;
+}
+.mochi-tail {
+  animation: mochi-tail 2.6s ease-in-out infinite;
+  transform-origin: 25% 80%;
+}
+.mochi-float {
+  animation: mochi-float 3.6s ease-in-out infinite;
+}
+
+@keyframes mochi-blink {
+  0%, 44%, 48%, 100% { transform: scaleY(1); }
+  46% { transform: scaleY(0.08); }
+}
+@keyframes mochi-tail {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(9deg); }
+}
+@keyframes mochi-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes float-gently {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-float {
+  animation: float-gently 4.8s ease-in-out infinite;
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2.4s ease-in-out infinite;
+}
+
+.mesh-gradient {
+  background:
+    radial-gradient(ellipse at 13% 16%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 38%),
+    radial-gradient(ellipse at 88% 12%, color-mix(in srgb, var(--mint) 22%, transparent), transparent 36%),
+    var(--background);
+}
+
+.glass-card {
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.app-canvas {
+  background:
+    radial-gradient(ellipse at 98% 0%, color-mix(in srgb, var(--mint) 13%, transparent), transparent 30rem),
+    radial-gradient(ellipse at 2% 38%, color-mix(in srgb, var(--lavender) 9%, transparent), transparent 28rem),
+    var(--background);
+}
+
+.app-canvas .min-h-screen.bg-background {
+  background: transparent;
+}
+
+.dashboard-main {
+  min-height: 100vh;
+}
+
+.page-titlebar {
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, var(--surface-2));
+  padding: 1.5rem clamp(1rem, 3vw, 2.5rem);
+}
+
+.page-titlebar h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.mobile-header {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.mobile-nav {
+  background: var(--surface);
+}
+
+/* These legacy utility values are scoped to brand surfaces as they migrate to tokens. */
+.marketing-page,
+.signin-page {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+.marketing-page .bg-white,
+.signin-page .bg-white {
+  background-color: var(--surface);
+}
+
+.marketing-page .bg-slate-50,
+.signin-page .bg-slate-50 {
+  background-color: var(--surface-2);
+}
+
+.marketing-page .text-slate-900,
+.marketing-page .text-slate-800,
+.signin-page .text-slate-900,
+.signin-page .text-slate-800 {
+  color: var(--foreground);
+}
+
+.marketing-page .text-slate-700,
+.marketing-page .text-slate-600,
+.marketing-page .text-slate-500,
+.marketing-page .text-slate-400,
+.signin-page .text-slate-700,
+.signin-page .text-slate-600,
+.signin-page .text-slate-500,
+.signin-page .text-slate-400 {
+  color: var(--muted-foreground);
+}
+
+.marketing-page .border-slate-100,
+.marketing-page .border-slate-200,
+.signin-page .border-slate-100,
+.signin-page .border-slate-200 {
+  border-color: var(--border);
+}
+
+@media (max-width: 768px) {
+  input,
   select,
   textarea {
     font-size: 16px;
   }
 }
 
-/* ─── Animations ─────────────────────────── */
-@keyframes slide-up {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
+/* Compatibility bridge for existing screens while they move to semantic tokens. */
+.dark .bg-white,
+.dark .bg-white\/80,
+.dark .bg-white\/90 {
+  background-color: var(--surface) !important;
+}
+.dark .bg-slate-50,
+.dark .bg-slate-100,
+.dark .bg-gray-50,
+.dark .bg-gray-100 {
+  background-color: var(--surface-2) !important;
+}
+.dark .text-slate-900,
+.dark .text-slate-800,
+.dark .text-gray-900,
+.dark .text-gray-800 {
+  color: var(--foreground) !important;
+}
+.dark .text-slate-700,
+.dark .text-slate-600,
+.dark .text-slate-500,
+.dark .text-slate-400,
+.dark .text-gray-700,
+.dark .text-gray-600,
+.dark .text-gray-500,
+.dark .text-gray-400 {
+  color: var(--muted-foreground) !important;
+}
+.dark .border-slate-50,
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-gray-100,
+.dark .border-gray-200 {
+  border-color: var(--border) !important;
+}
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-gray-50:hover {
+  background-color: var(--surface-2) !important;
 }
 
-.animate-slide-up {
-  animation: slide-up 0.3s ease-out;
+@media (max-height: 720px) and (min-width: 768px) {
+  .desktop-sidebar-brand {
+    padding-block: 0.75rem;
+  }
+
+  .desktop-sidebar-nav {
+    padding-block: 0.5rem;
+  }
+
+  .desktop-sidebar-nav .sidebar-add-action {
+    margin-top: 0;
+    padding-block: 0.625rem;
+  }
+
+  .desktop-sidebar-nav .sidebar-nav-link {
+    padding-block: 0.5rem;
+  }
+
+  .desktop-sidebar-footer {
+    padding-block: 0.5rem;
+  }
+
+  .desktop-sidebar-footer > a {
+    min-height: 2.25rem;
+  }
+
+  .desktop-sidebar-footer [role="group"] button {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .desktop-sidebar-footer .sidebar-user-avatar {
+    width: 2rem;
+    height: 2rem;
+  }
 }
 
-@keyframes slide-in-from-bottom {
-  from { transform: translateY(100%); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
+@media (max-height: 520px) and (min-width: 768px) {
+  .desktop-sidebar-brand {
+    gap: 0.625rem;
+    padding: 0.5rem 1rem;
+  }
 
-.animate-in {
-  animation-duration: 0.3s;
-  animation-fill-mode: both;
-}
+  .desktop-sidebar-brand img {
+    width: 2rem;
+    height: 2rem;
+  }
 
-.slide-in-from-bottom-5 {
-  animation-name: slide-in-from-bottom;
-}
+  .desktop-sidebar-brand div > span:last-child {
+    display: none;
+  }
 
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-12px); }
-}
+  .desktop-sidebar-nav {
+    gap: 0.25rem;
+    padding-block: 0.375rem;
+  }
 
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
+  .desktop-sidebar-nav .sidebar-add-action {
+    padding-block: 0.5rem;
+    font-size: 0.8125rem;
+  }
 
-@keyframes pulse-soft {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
-}
+  .desktop-sidebar-nav .sidebar-nav-link {
+    gap: 0.625rem;
+    padding-block: 0.375rem;
+    font-size: 0.8125rem;
+  }
 
-.animate-pulse-soft {
-  animation: pulse-soft 3s ease-in-out infinite;
-}
+  .desktop-sidebar-nav .sidebar-nav-link svg {
+    width: 1rem;
+    height: 1rem;
+  }
 
-/* ─── Drawer / Modal ─────────────────────── */
-@keyframes scale-in {
-  from { transform: scale(0.8); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-}
+  .desktop-sidebar-footer {
+    gap: 0.25rem;
+    padding: 0.375rem 0.75rem;
+  }
 
-@keyframes fade-in-up {
-  from { transform: translateY(8px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
+  .desktop-sidebar-footer > a {
+    min-height: 2rem;
+    padding-inline: 0.625rem;
+    font-size: 0.75rem;
+  }
 
-.animate-scale-in {
-  animation: scale-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
+  .desktop-sidebar-footer [role="group"] button {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
 
-.animate-fade-in-up {
-  animation: fade-in-up 0.3s ease-out;
-}
+  .desktop-sidebar-footer [role="group"] button svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
 
-/* Hide number-input spinner in drawer */
-.amount-input::-webkit-outer-spin-button,
-.amount-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-.amount-input[type="number"] {
-  -moz-appearance: textfield;
+  .desktop-sidebar-footer .sidebar-user-avatar {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .desktop-sidebar-footer form button {
+    width: 2rem;
+    height: 2rem;
+  }
 }
